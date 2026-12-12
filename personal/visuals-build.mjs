@@ -9,7 +9,19 @@ export function adaptHubMotes(source) {
     + replace(block, 'MOTES.map(', 'MOTES.slice(0, Math.max(0, Math.min(MOTES.length, limit))).map(', 'mote budget') + ';\n}\n';
 }
 export function adaptVisualTitle(source) {
-  return "import { MenuAtmosphere } from '/personal/visuals.mjs';\n" + replace(source,
+  source = replace(source, `const backdrop = findUiAsset(assets, BACKDROP_KEYS);
+  const ridges = findUiAsset(assets, RIDGE_KEYS);`, `const [failedBackdrops, setFailedBackdrops] = useState([]);
+  const { backdrop, ridges } = titleArtwork({
+    backdrops: BACKDROP_KEYS.map(key => findUiAsset(assets, [key])),
+    ridges: findUiAsset(assets, RIDGE_KEYS),
+    defaults: assets?.personalTitleDefaults,
+    failed: failedBackdrops,
+  });`, 'title art selection');
+  source = replace(source, 'const cssRidges = assetsSettled', 'const cssRidges = backdrop !== TITLE_PLATE && assetsSettled', 'fallback skyline');
+  source = replace(source, 'onLoad=${() => setBgLoadedUrl(backdrop)}',
+    'onError=${() => setFailedBackdrops(urls => urls.includes(backdrop) ? urls : [...urls, backdrop])} onLoad=${() => setBgLoadedUrl(backdrop)}', 'title art fallback');
+  return "import { TITLE_PLATE, titleArtwork } from '/personal/visual-policy.mjs';\n"
+    + "import { MenuAtmosphere } from '/personal/visuals.mjs';\n" + replace(source,
     '<div class="title-bg__haze"></div>', '<div class="title-bg__haze"></div><${MenuAtmosphere} scene="title" />', 'title atmosphere');
 }
 export function adaptVisualLobby(source) {

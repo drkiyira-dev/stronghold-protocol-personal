@@ -61,7 +61,7 @@ if mutation.get('kind')=='concatenated':
 
 test('static integrity catches missing vendor, HTML and worker dependencies before sealing',async t=>{
   const f=await fixture(t);
-  for(const file of [...REQUIRED_FILES.filter(p=>p.startsWith('vendor/')),'style.css',f.clientName,f.workerName]){
+  for(const file of [...REQUIRED_FILES.filter(p=>p.startsWith('vendor/')),'style.css','personal/art/night-watch.webp',f.clientName,f.workerName]){
     const target=path.join(f.dist,file),original=await readFile(target);await rm(target);
     await assert.rejects(writeArtifactManifest(f.dist),undefined,file);
     await writeFile(target,original);

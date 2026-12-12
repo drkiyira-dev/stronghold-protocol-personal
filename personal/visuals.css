@@ -61,3 +61,75 @@ html[data-menu-paused="true"] :is(.title-screen, .lobby-hub) *::after { animatio
   :is(.title-screen, .lobby-hub) *, :is(.title-screen, .lobby-hub) *::before,
   :is(.title-screen, .lobby-hub) *::after { animation: none !important; transition: none !important; }
 }
+
+/* Title artwork and typography. The upstream backdrop still owns loading and parallax. */
+.title-bg.has-art:has(.title-bg__art[src$="/night-watch.webp"]) .title-bg__art {
+  opacity: 1;
+  filter: none;
+  object-position: 72% 44%;
+}
+.title-bg:has(.title-bg__art[src$="/night-watch.webp"]) .title-bg__haze {
+  background: linear-gradient(180deg, rgb(5 12 12 / 45%), transparent 17%, transparent 76%, rgb(5 12 12 / 85%)),
+    linear-gradient(90deg, rgb(6 14 14 / 65%), transparent 67%);
+}
+.title-bg:has(.title-bg__art[src$="/night-watch.webp"]) :is(.title-bg__radar, .title-bg__glow) { opacity: .12; }
+.title-corner--tr { text-shadow: 0 1px 4px #071110; }
+.title-corner--tr .title-stats { background-color: #11221f; color: #d4e4dc; }
+
+@media (min-width: 560px) and (orientation: landscape) {
+  .title-main {
+    align-self: flex-start;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "mark word" "title title" "summary summary" "login login" "assets assets";
+    align-items: center;
+    justify-items: start;
+    width: 57%;
+    margin: 0 0 0 clamp(28px, 8vw, 180px);
+  }
+  .title-main .emblem { grid-area: mark; gap: .07rem; margin: 0 .22rem 0 0; }
+  .title-main .emblem__svg { width: .45rem; height: .48rem; }
+  .title-main .emblem__bracket { width: .05rem; height: .52rem; border-width: 1px; }
+  .title-main .title-en { grid-area: word; align-items: flex-start; gap: .04rem; }
+  .title-main .title-en__a, .title-main .title-en__b { padding: 0; font-size: .2rem; letter-spacing: .2em; }
+  .title-main .title-en__a { color: #c5d0ca; }
+  .title-main .title-en__b { font-size: .15rem; text-shadow: none; }
+  .title-main .title-cn { grid-area: title; margin: .24rem 0 0; font-size: 1.02rem; letter-spacing: .025em; }
+  .title-main .title-cn em { text-shadow: none; }
+  .title-main .title-cn--latin { font-size: .82rem; line-height: 1.05; white-space: normal; text-wrap: balance; }
+  .title-main .title-tag {
+    grid-area: summary; max-width: 32em; margin: .17rem 0 0; padding-left: .16rem;
+    border-left: 2px solid var(--mint-500); color: #b5c4be; line-height: 1.55; letter-spacing: .045em;
+  }
+  .title-main .title-login { grid-area: login; margin: .36rem 0 0; }
+  .title-main .title-assets { grid-area: assets; }
+}
+/* Keep the controls clear of the lower-left credits on short landscape displays. */
+@media (min-width: 560px) and (max-height: 660px) and (orientation: landscape) {
+  .title-screen {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+    gap: .12rem 0;
+    padding: max(.28rem, env(safe-area-inset-top)) max(.44rem, env(safe-area-inset-right))
+      max(.24rem, env(safe-area-inset-bottom)) max(.44rem, env(safe-area-inset-left));
+  }
+  .title-corner { position: static; align-self: start; grid-row: 1; }
+  .title-corner--tr { grid-column: 2; }
+  .title-corner--tr > div > :is(.micro, br) { display: none; }
+  .title-foot { position: static; grid-area: 3 / 1 / 4 / -1; }
+  .title-foot .project-notice { max-width: min(65%, 620px); }
+  .title-main {
+    grid-area: 2 / 1 / 3 / -1; align-self: center;
+    max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+    width: 90%; margin-left: 5%;
+    grid-template-columns: auto minmax(0, 1fr) minmax(4.9rem, 31%);
+    grid-template-areas: "mark word login" "title title login" "summary summary login" ". . assets";
+    column-gap: .18rem;
+  }
+  .title-main .emblem { margin-right: 0; }
+  .title-main .title-login, .title-main .title-assets { width: 100%; }
+  .title-main .title-login { align-self: center; margin: 0; background-color: #101917; }
+  .title-main .title-cn { margin: .1rem 0; font-size: .88rem; }
+  .title-main .title-cn--latin { font-size: .62rem; }
+  .title-main .title-tag { max-width: 29em; margin: 0; }
+}

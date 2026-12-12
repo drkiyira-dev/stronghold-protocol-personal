@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { VISUAL_PREF_KEY, readVisualPreference, saveVisualPreference, menuPolicy } from './visual-policy.mjs';
+import { TITLE_PLATE, titleArtwork, VISUAL_PREF_KEY, readVisualPreference, saveVisualPreference, menuPolicy } from './visual-policy.mjs';
 import { VISUAL_ADAPTERS, VISUAL_EN } from './visuals-build.mjs';
 
 test('menu preferences recover from corrupt, missing and future schemas without touching saves', () => {
@@ -45,4 +45,16 @@ test('all visual seams match the pinned upstream and fail closed when their anch
 test('new menu preference copy has English translations', async () => {
   const source = await readFile(new URL('./visuals.mjs', import.meta.url), 'utf8');
   for (const [, label] of source.matchAll(/\bt\('([^']+)'\)/g)) assert.ok(VISUAL_EN[label], label);
+});
+
+test('title art respects pack replacements and exhausts failed images before procedural fallback', () => {
+  const defaults = { backdrops: ['stock-a', 'stock-b'], ridges: 'stock-ridge' };
+  const resolve = (backdrops, ridges = defaults.ridges, failed = []) => titleArtwork({ backdrops, ridges, defaults, failed });
+  assert.deepEqual(resolve([null, ...defaults.backdrops]), { backdrop: TITLE_PLATE, ridges: null });
+  assert.deepEqual(resolve(defaults.backdrops, 'pack-ridge'), { backdrop: TITLE_PLATE, ridges: 'pack-ridge' });
+  assert.equal(resolve(['stock-a', 'pack-b']).backdrop, 'pack-b');
+  assert.equal(resolve(['pack', 'stock-a'], null, ['pack']).backdrop, TITLE_PLATE);
+  assert.deepEqual(resolve(defaults.backdrops, defaults.ridges, [TITLE_PLATE]), { backdrop: 'stock-a', ridges: 'stock-ridge' });
+  assert.equal(resolve(defaults.backdrops, null, [TITLE_PLATE, 'stock-a']).backdrop, 'stock-b');
+  assert.equal(resolve(defaults.backdrops, null, [TITLE_PLATE, ...defaults.backdrops]).backdrop, null);
 });
