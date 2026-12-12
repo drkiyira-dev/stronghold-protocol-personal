@@ -1,0 +1,33 @@
+{
+  "manifest": 2,
+  "id": "lumen-court",
+  "name": {
+    "zh": "萤潮水庭",
+    "en": "Firefly Court"
+  },
+  "description": {
+    "zh": "水庭分流，北短南长。南路先行，北路追赶，两队会在西侧水闸前相遇。",
+    "en": "An island splits the canal. The long south lane starts early. The short north lane catches up at the west lock."
+  },
+  "version": "0.1.0",
+  "app": ">=0.3.3 <0.4.0",
+  "api": 1,
+  "class": "content",
+  "scope": [
+    "room"
+  ],
+  "sourceLang": "zh",
+  "license": "GPL-3.0-or-later",
+  "authors": [
+    "Dr.Kiriya"
+  ],
+  "credits": [
+    "Built with OpenAI Codex; based on sganggs/Stronghold-Protocol."
+  ],
+  "permissions": [
+    "data.add"
+  ],
+  "data": [
+    "content.json"
+  ]
+}

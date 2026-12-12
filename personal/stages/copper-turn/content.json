@@ -1,0 +1,181 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "stages",
+      "id": "stage_x_copper_turn_kiln",
+      "value": {
+        "name": "赤铜回廊",
+        "rows": [
+          "aaaaaaaaaa#aaaaaaaaaa",
+          "#####################",
+          "#####################",
+          "#####################",
+          "#####################",
+          "#####################",
+          "XXXXXXXXXXXXXXXXXXXXX",
+          "aaaaaaaaaa###########",
+          "#####################",
+          "##ErrrrrrhhhrrrrrrE##",
+          "##hhrrrrrrhrrrrrrhh##",
+          "##hhrhhhhrhrhhhhrhh##",
+          "###hrrrrrrSrrrrrrh###",
+          "XXXXXXXXXXXXXXXXXXXXX",
+          "#######fffffff#######",
+          "#######Sffffff#######",
+          "#######fffffff#######",
+          "#######fffffff#######",
+          "#######Sffffff#######"
+        ],
+        "tiles": {
+          "#": {"tileKey":"tile_forbidden","height":"HIGH","buildable":"NONE","passable":"FLY_ONLY","groundPassable":false,"flyPassable":true,"special":null,"bb":{}},
+          "X": {"tileKey":"tile_forbidden","height":"HIGH","buildable":"NONE","passable":"NONE","groundPassable":false,"flyPassable":false,"special":null,"bb":{}},
+          "a": {"tileKey":"tile_achand","height":"HIGH","buildable":"ALL","passable":"FLY_ONLY","groundPassable":false,"flyPassable":true,"special":null,"bb":{}},
+          "r": {"tileKey":"tile_road","height":"LOW","buildable":"ALL","passable":"ALL","groundPassable":true,"flyPassable":true,"special":null,"bb":{}},
+          "h": {"tileKey":"tile_wall","height":"HIGH","buildable":"RANGED","passable":"FLY_ONLY","groundPassable":false,"flyPassable":true,"special":null,"bb":{}},
+          "E": {"tileKey":"tile_end","height":"LOW","buildable":"NONE","passable":"ALL","groundPassable":true,"flyPassable":true,"special":null,"bb":{}},
+          "S": {"tileKey":"tile_start","height":"LOW","buildable":"NONE","passable":"ALL","groundPassable":true,"flyPassable":true,"special":null,"bb":{}},
+          "f": {"tileKey":"tile_floor","height":"LOW","buildable":"NONE","passable":"ALL","groundPassable":true,"flyPassable":true,"special":null,"bb":{}}
+        },
+        "modes": ["mode_x_copper_turn_patrol"],
+        "options": {
+          "originalStage": {
+            "format": "stronghold-original-stage",
+            "version": 1,
+            "id": "copper-turn",
+            "name": {"zh":"赤铜回廊","en":"Copper Switchback"},
+            "release": "0.1.0",
+            "seed": 2129,
+            "modeId": "mode_x_copper_turn_patrol",
+            "stageId": "stage_x_copper_turn_kiln",
+            "compatibleVersions": ["act2autochess"],
+            "rounds": 3,
+            "maxLeaks": 3,
+            "savePolicy": "disabled",
+            "environment": {"kind":"ember","tint":"#ffbb68","maxParticles":16},
+            "description": {"zh":"矿车道绕过熔炉后折返。第二轮起有敌人抄近道，留人守住下方弯道。","en":"A long hairpin passes the kiln twice. From wave two, some enemies take a shortcut. Hold the lower turn in reserve."},
+            "code": "CS-03"
+          }
+        }
+      }
+    },
+    {
+      "file": "waves",
+      "id": "wave_x_copper_turn_1",
+      "value": {
+        "kind": "normal",
+        "solo": true,
+        "maxPlayTime": 65,
+        "dp": {"init":10,"perSec":1,"max":99},
+        "characterLimit": 8,
+        "moveMultiplier": 0.5,
+        "bgm": "bat_kazimierz2_2",
+        "routes": [{"motion":"WALK","start":[12,10],"end":[9,2],"checkpoints":[[12,4],[10,4],[10,8],[9,8]]}],
+        "spawns": [{"time":2,"key":"enemy_1007_slime","count":6,"interval":2.6,"routeIndex":0},{"time":15,"key":"enemy_1000_gopro_2","count":3,"interval":3.2,"routeIndex":0}]
+      }
+    },
+    {
+      "file": "waves",
+      "id": "wave_x_copper_turn_2",
+      "value": {
+        "kind": "normal",
+        "solo": true,
+        "maxPlayTime": 65,
+        "dp": {"init":10,"perSec":1,"max":99},
+        "characterLimit": 8,
+        "moveMultiplier": 0.5,
+        "bgm": "bat_kazimierz2_2",
+        "routes": [
+          {"motion":"WALK","start":[12,10],"end":[9,2],"checkpoints":[[12,4],[10,4],[10,8],[9,8]]},
+          {"motion":"WALK","start":[12,10],"end":[9,2],"checkpoints":[[12,9],[10,9],[10,8],[9,8]]}
+        ],
+        "spawns": [
+          {"time":2,"key":"enemy_1166_dusbr","count":2,"interval":6,"routeIndex":0},
+          {"time":4,"key":"enemy_1007_slime","count":5,"interval":2,"routeIndex":0},
+          {"time":10,"key":"enemy_1000_gopro_2","count":3,"interval":4,"routeIndex":1},
+          {"time":16,"key":"enemy_1007_slime","count":5,"interval":2,"routeIndex":1}
+        ]
+      }
+    },
+    {
+      "file": "waves",
+      "id": "wave_x_copper_turn_3",
+      "value": {
+        "kind": "normal",
+        "solo": true,
+        "maxPlayTime": 65,
+        "dp": {"init":10,"perSec":1,"max":99},
+        "characterLimit": 8,
+        "moveMultiplier": 0.5,
+        "bgm": "bat_kazimierz2_2",
+        "routes": [
+          {"motion":"WALK","start":[12,10],"end":[9,2],"checkpoints":[[12,4],[10,4],[10,8],[9,8]]},
+          {"motion":"WALK","start":[12,10],"end":[9,2],"checkpoints":[[12,9],[10,9],[10,8],[9,8]]}
+        ],
+        "spawns": [
+          {"time":2,"key":"enemy_1166_dusbr_2","count":3,"interval":6,"routeIndex":0},
+          {"time":4,"key":"enemy_1000_gopro_2","count":4,"interval":3,"routeIndex":0},
+          {"time":10,"key":"enemy_1007_slime","count":6,"interval":2,"routeIndex":1},
+          {"time":20,"key":"enemy_1000_gopro_2","count":4,"interval":2.5,"routeIndex":1},
+          {"time":23,"key":"enemy_1166_dusbr_2","count":1,"interval":1,"routeIndex":1}
+        ]
+      }
+    },
+    {
+      "file": "modes",
+      "id": "mode_x_copper_turn_patrol",
+      "base": "mode_single_funny",
+      "set": {
+        "name": "赤铜回廊 · 非官方原创关卡",
+        "code": "CS-03",
+        "desc": "矿车道绕过熔炉后折返。第二轮起有敌人抄近道，留人守住下方弯道。 合计最多漏敌 3 名。",
+        "effectDescList": ["非官方原创关卡","独立布局 / 固定种子 / 三轮进攻","本关禁用休整恢复；标准存档保留"],
+        "stages": ["stage_x_copper_turn_kiln"],
+        "lastRound": 3,
+        "bossRound": 4,
+        "hiddenRound": null,
+        "rounds": {
+          "1": {
+            "template": "wave_x_copper_turn_1",
+            "bossTemplates": null,
+            "combatTimeLimit": 65,
+            "levelMaxPlayTime": 65,
+            "prepTime": null,
+            "prepTimeData": 300,
+            "isSpPrepare": false,
+            "isBoss": false,
+            "isHidden": false,
+            "bossOvertimeAfter": null
+          },
+          "2": {
+            "template": "wave_x_copper_turn_2",
+            "bossTemplates": null,
+            "combatTimeLimit": 65,
+            "levelMaxPlayTime": 65,
+            "prepTime": null,
+            "prepTimeData": 300,
+            "isSpPrepare": false,
+            "isBoss": false,
+            "isHidden": false,
+            "bossOvertimeAfter": null
+          },
+          "3": {
+            "template": "wave_x_copper_turn_3",
+            "bossTemplates": null,
+            "combatTimeLimit": 65,
+            "levelMaxPlayTime": 65,
+            "prepTime": null,
+            "prepTimeData": 300,
+            "isSpPrepare": false,
+            "isBoss": false,
+            "isHidden": false,
+            "bossOvertimeAfter": null
+          }
+        },
+        "spRounds": [],
+        "bossWeights": {},
+        "hiddenBossWeights": {}
+      }
+    }
+  ]
+}

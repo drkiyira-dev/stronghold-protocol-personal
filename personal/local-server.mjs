@@ -10,7 +10,7 @@ import { Match } from '../upstream/server/match/Match.js';
 import { captureCheckpoint, restoreCheckpoint, validateCheckpoint, checkpointCompatibility } from './checkpoint.mjs';
 import {validateChallenge,challengeViolation} from './challenges.mjs';
 import {checkpointRunId, newRunId} from './run-identity.mjs';
-import {ORIGINAL_STAGE_ID, installStageObjective, stageResult} from './custom-stage.mjs';
+import {ORIGINAL_STAGE_IDS, installStageObjective, stageResult} from './custom-stage.mjs';
 import {loadOriginalStage} from './custom-stage-loader.mjs';
 export {loadOriginalStage};
 
@@ -219,12 +219,13 @@ export async function createLocalServer({ emit, fetchData, data: suppliedData, n
         if (stageLoading || [...lobby.rooms.values()].some(r => r.seats.some(Boolean))) {
           emit({t:'local.stage-error',message:'请先离开当前房间',requestId:message.requestId}); return;
         }
-        if (message.id !== ORIGINAL_STAGE_ID) { emit({t:'local.stage-error',message:'未知原创关卡',requestId:message.requestId}); return; }
+        if (!ORIGINAL_STAGE_IDS.includes(message.id)) { emit({t:'local.stage-error',message:'未知原创关卡',requestId:message.requestId}); return; }
         stageLoading = true;
         stageRequest = message.requestId;
         const loading = stageAbort = new AbortController();
-        Promise.resolve().then(() => loadStage(undefined,{signal:loading.signal})).then(value => {
+        Promise.resolve().then(() => loadStage(undefined,{id:message.id,signal:loading.signal})).then(value => {
           if (stopped || stageRequest !== message.requestId) return;
+          if (value?.descriptor?.id !== message.id) throw new Error('原创关卡与选择不符');
           originalStage = value;
           emit({t:'local.stage-set',stage:value.descriptor,requestId:message.requestId});
         }).catch(error => {if(stageRequest === message.requestId) emit({t:'local.stage-error',message:error.message,requestId:message.requestId});})

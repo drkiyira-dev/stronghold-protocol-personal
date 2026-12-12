@@ -1,0 +1,33 @@
+{
+  "manifest": 2,
+  "id": "copper-turn",
+  "name": {
+    "zh": "赤铜回廊",
+    "en": "Copper Switchback"
+  },
+  "description": {
+    "zh": "矿车道绕过熔炉后折返。第二轮起有敌人抄近道，留人守住下方弯道。",
+    "en": "A long hairpin passes the kiln twice. From wave two, some enemies take a shortcut. Hold the lower turn in reserve."
+  },
+  "version": "0.1.0",
+  "app": ">=0.3.3 <0.4.0",
+  "api": 1,
+  "class": "content",
+  "scope": [
+    "room"
+  ],
+  "sourceLang": "zh",
+  "license": "GPL-3.0-or-later",
+  "authors": [
+    "Dr.Kiriya"
+  ],
+  "credits": [
+    "Built with OpenAI Codex; based on sganggs/Stronghold-Protocol."
+  ],
+  "permissions": [
+    "data.add"
+  ],
+  "data": [
+    "content.json"
+  ]
+}

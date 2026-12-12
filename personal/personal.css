@@ -39,3 +39,61 @@ personal-terminal-slot>.tactics-open{position:static;min-height:32px;white-space
   .title-foot .project-notice{max-width:min(320px,calc(50vw - 135px))}
   .project-notice .title-foot__meta{margin-top:2px;gap:6px;font-size:10px}
 }
+
+/* Original stages. The diagrams are the actual south-to-north rows from each content plugin. */
+.tactics .stage-deck { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,405px),1fr)); gap:10px }
+.tactics .stage-tile {
+  --accent:#9ddbd7; --landscape:repeating-linear-gradient(114deg,#1b454c55 0 1px,transparent 1px 9px),radial-gradient(ellipse at 78% 70%,#366672,#162f35);
+  position:relative; isolation:isolate; display:block; overflow:hidden;
+  padding:16px 18px; text-align:left; border:1px solid #617b72; border-radius:3px;
+  background-color:#15241f; color:#eef7f3; line-height:1.5;
+}
+.tactics .stage-frostport { --accent:#a2e2ff; --landscape:url('/personal/landscapes/frostport-preview.webp') }
+.tactics .stage-copper-turn { --accent:#ffbd77; --landscape:url('/personal/landscapes/copper-turn-preview.webp') }
+.tactics .stage-lumen-court { --accent:#bded9f; --landscape:url('/personal/landscapes/lumen-court-preview.webp') }
+.tactics .stage-tile::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(90deg,#071311f7 0%,#081512e3 32%,#06120fb5 66%,#06120f14),linear-gradient(0deg,#081310c9,transparent 50%),var(--landscape) center/cover;
+}
+.tactics .stage-tile:not(:disabled):hover, .tactics .stage-tile:focus-visible { border-color:var(--accent); box-shadow:inset 3px 0 var(--accent) }
+.tactics .stage-caption { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-right:30% }
+.tactics .stage-caption strong { font-size:19px; line-height:1.2; letter-spacing:.04em }
+.tactics .stage-caption small, .tactics .stage-play { color:var(--accent); font-weight:650; letter-spacing:.07em }
+.tactics .stage-caption small { font:600 12px ui-monospace,monospace }
+.tactics .stage-objective { display:block; width:66%; margin:10px 0 14px; min-height:3em; color:#deebe6; font-size:13px; text-shadow:0 1px 3px #071311 }
+.tactics .stage-limits { color:#c2d9cf; font-size:12px }
+.tactics .stage-play { position:absolute; bottom:16px; right:18px; font-size:13px }
+.tactics .stage-diagram { display:grid; grid-template-columns:repeat(9,1fr); gap:2px; position:absolute; right:16px; top:22%; width:26%; max-width:130px; padding:6px; background:#02100fb8; border:1px solid #fff2 }
+.tactics .stage-diagram i { aspect-ratio:1; border-radius:1px }
+.tactics .cell-r { background:var(--accent); opacity:.72 }
+.tactics .cell-h { background:#243a39; box-shadow:inset 0 0 0 1px #e1fffa9c }
+.tactics .cell-S { background:#ff7861 }
+.tactics .cell-E { background:#58beff }
+@media (max-width:490px) {
+  .tactics .stage-tile { padding:13px }
+  .tactics .stage-diagram { top:12px; right:10px; gap:1px; padding:4px }
+  .tactics .stage-caption { min-height:35px; gap:6px; margin-right:33% }
+  .tactics .stage-objective { width:100%; background:#03120a65 }
+  .tactics .stage-play { bottom:14px; right:12px; font-size:12px }
+  .tactics .stage-limits { display:block; margin-right:51px; font-size:11px }
+}
+/* Short landscape viewports need room for an entire first row and the Enter
+   action. Scope the tighter spacing to the challenge picker alone. */
+@media (min-width:651px) and (max-height:520px) {
+  .tactics:has(.stage-deck) .tactics-status:empty { display:none }
+  .tactics:has(.stage-deck) .tactics-header { padding:7px 14px }
+  .tactics:has(.stage-deck) .tactics-header small { display:none }
+  .tactics:has(.stage-deck) h2 { font-size:18px }
+  .tactics:has(.stage-deck) nav { padding:7px 14px 0 }
+  .tactics:has(.stage-deck) :is(nav,.tactics-header) button { padding:6px 11px; font-size:13px }
+  .tactics:has(.stage-deck) .tactics-body { padding:0 14px 14px }
+  .tactics .tactics-original-stage h3 { margin:10px 0 4px; font-size:16px }
+  .tactics .tactics-original-stage .tactics-note { margin:4px 0 8px }
+  .tactics .stage-deck { grid-template-columns:repeat(auto-fit,minmax(min(100%,338px),1fr)); gap:8px }
+  .tactics .stage-tile { padding:12px }
+  .tactics .stage-caption { gap:7px }
+  .tactics .stage-caption strong { font-size:17px }
+  .tactics .stage-objective { margin:7px 0 9px }
+  .tactics .stage-play { bottom:12px; right:12px }
+  .tactics .stage-diagram { right:12px }
+}

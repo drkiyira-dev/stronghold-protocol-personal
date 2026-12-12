@@ -1,4 +1,4 @@
-import {isOriginalStageRecord} from './custom-stage.mjs';
+import {isOriginalStageRecord, ORIGINAL_STAGE_ID} from './custom-stage.mjs';
 import {newRunId} from './run-identity.mjs';
 import {installExternalAssets} from './external-assets.mjs';
 import {installSceneImports} from './scene-imports.mjs';
@@ -59,8 +59,8 @@ function updatePersonalUI(){
   resume.title=compatible?.reason || '';
   saveStatus.hidden=route!=='game';
   saveStatus.textContent=originalStage ? (/^en/i.test(getLang())
-    ? `Unofficial · Rainfall Defense · ${stageLeaks}/${originalStage.maxLeaks} leaks · Stage saves disabled; standard save retained`
-    : `非官方原创 · 雨夜防线 · 累计漏敌 ${stageLeaks}/${originalStage.maxLeaks} · 本关不存档，标准存档保留`)
+    ? `Unofficial · ${originalStage.name.en} · ${stageLeaks}/${originalStage.maxLeaks} leaks · Stage saves disabled; standard save retained`
+    : `非官方原创 · ${originalStage.name.zh} · 累计漏敌 ${stageLeaks}/${originalStage.maxLeaks} · 本关不存档，标准存档保留`)
     : connection.mode==='remote'?(roomRecovery?.message || '服务器联机 · 本地休整存档不适用'):saveError || (checkpoint?`休整存档 R${checkpoint.round} · 事务保护`:'等待首次休整存档');
 }
 function capturePreparation(text){
@@ -69,7 +69,7 @@ function capturePreparation(text){
 const recorder=createRecorder({save:r=>replays.put(r),onError:e=>{recordError=`复盘未保存：${e.message}`;toolkit?.notify(recordError);},context:()=>{
   const s=store.get(),m=s.match.public;return {attemptId,round:m?.round,selfId:s.me.playerId,preparation,challenge:originalStage ? null : challenge,
     engineHash:connection.mode==='local'?buildInfo.engineHash:roomRecovery?.engineHash,dataHash:originalStage?.cs || (connection.mode==='local'?buildInfo.dataHash:roomRecovery?.dataHash),runId:connection.mode==='local'?(stageRunId || checkpoint?.runId):roomRecovery?.runId,
-    scenario:{mode:m?.modeId,difficulty:m?.difficulty,stageId:m?.stageId,...(originalStage ? {originalStage:originalStage.id,version:originalStage.release} : {})},title:`${originalStage ? '雨夜防线 · 非官方原创 · ' : challenge?challenge.name+' · ':''}第 ${m?.round || 1} 回合`};
+    scenario:{mode:m?.modeId,difficulty:m?.difficulty,stageId:m?.stageId,...(originalStage ? {originalStage:originalStage.id,version:originalStage.release} : {})},title:`${originalStage ? originalStage.name.zh+' · 非官方原创 · ' : challenge?challenge.name+' · ':''}第 ${m?.round || 1} 回合`};
 }});
 net.on('b.start',m=>recorder.start(m));
 net.on('status',s=>{if(s.status!=='online')recorder.gap(null,'disconnect');});
@@ -166,7 +166,8 @@ resume.onclick=()=>{resumeCheckpoint().catch(()=>{});};
 let importedHistory=false;
 toolkit=mountToolkit({vault,replays,connection,vaultWrite,compatibility:()=>compatibility,challenge:()=>challenge,
   originalStage:()=>originalStage,
-  async startOriginalStage(){
+  stageCatalog: __ORIGINAL_STAGE_CATALOG__,
+  async startOriginalStage(stageId = ORIGINAL_STAGE_ID){
     assertLobby();
     if(selectRoute(store.get())!=='lobby')throw new Error('请先输入代号并进入大厅 / Enter the lobby first');
     if(connection.mode!=='local'||!ready)throw new Error('需要已就绪的本地单人引擎 / Local single-player engine required');
@@ -176,7 +177,7 @@ toolkit=mountToolkit({vault,replays,connection,vaultWrite,compatibility:()=>comp
     await new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>{if(stagePending?.id===id){stagePending=null;reject(new Error('关卡加载超时，请重试 / Stage load timed out'));}},65000);
       stagePending={id,resolve:()=>{clearTimeout(timer);resolve();},reject:e=>{clearTimeout(timer);reject(e);}};
-      worker.postMessage({t:'local.stage',id:'rainfall-defense',requestId:id});
+      worker.postMessage({t:'local.stage',id:stageId,requestId:id});
     });
     await net.request('room.create',{mode:'solo',difficulty:'FUNNY'});
     } catch(error) {worker.postMessage({t:'local.stage-cancel',requestId:id});throw error;}

@@ -1,11 +1,13 @@
 export const ORIGINAL_STAGE_ID = 'rainfall-defense';
+// Only these local data-only plugins can be resolved by either side of the worker.
+export const ORIGINAL_STAGE_IDS = Object.freeze([ORIGINAL_STAGE_ID, 'frostport', 'copper-turn', 'lumen-court']);
 export function validateStageDescriptor(stage) {
   const namespace = typeof stage?.id === 'string' ? stage.id.replaceAll('-', '_') : '';
   if (stage?.format !== 'stronghold-original-stage' || stage.version !== 1 || !/^[a-z0-9][a-z0-9-]{1,31}$/.test(stage.id) ||
       !/^\d+\.\d+\.\d+$/.test(stage.release) || !stage.modeId?.startsWith(`mode_x_${namespace}_`) || !stage.stageId?.startsWith(`stage_x_${namespace}_`) ||
       !Number.isInteger(stage.seed) || stage.seed < 1 || stage.seed > 0xffffffff || !Number.isInteger(stage.rounds) || stage.rounds < 1 || stage.rounds > 9 ||
       !Number.isInteger(stage.maxLeaks) || stage.maxLeaks < 0 || stage.maxLeaks > 100 ||
-      !['rain','none'].includes(stage.environment?.kind) || !/^#[0-9a-f]{6}$/i.test(stage.environment?.tint || '') ||
+      !['rain','none','snow','ember','firefly'].includes(stage.environment?.kind) || !/^#[0-9a-f]{6}$/i.test(stage.environment?.tint || '') ||
       !Number.isInteger(stage.environment?.maxParticles) || stage.environment.maxParticles < 0 || stage.environment.maxParticles > 24 ||
       stage.savePolicy !== 'disabled' || !stage.name?.zh || !stage.name?.en ||
       JSON.stringify(stage.compatibleVersions) !== '["act2autochess"]') throw new Error('Unsupported original-stage configuration');
@@ -44,5 +46,5 @@ export function stageResult(message, descriptor) {
 // recordings as the default review instead of importing a misleading summary.
 export function isOriginalStageRecord(record) {
   return Array.isArray(record?.content?.plugins) && record.content.plugins.some(p=>
-    typeof p==='string' ? p.startsWith(ORIGINAL_STAGE_ID+'@') : p?.id===ORIGINAL_STAGE_ID);
+    typeof p==='string' ? ORIGINAL_STAGE_IDS.some(id=>p.startsWith(id+'@')) : ORIGINAL_STAGE_IDS.includes(p?.id));
 }

@@ -5,6 +5,7 @@ import {CHALLENGE_PRESETS,validateChallenge} from './challenges.mjs';
 import {CONNECTION_KEY,validateServerAddress} from './connection.mjs';
 import {resolveEvidence,modelEvidence,validateModelCards} from './evidence.mjs';
 import {createTerminalSession} from './terminal-session.mjs';
+import {ORIGINAL_STAGE_ID} from './custom-stage.mjs';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number.isFinite(v)?Math.round(v).toLocaleString():'—';
@@ -141,11 +142,32 @@ export function mountToolkit(api) {
     const active=api.challenge();
     body.innerHTML=`<h3>声明式挑战工坊</h3><p>固定种子让对比更有意义。挑战支持部署上限、禁用干员、禁止刷新与禁止装备，独立记录复盘，不计入标准战绩。挑战包仅包含 JSON，不执行脚本。</p><div class="tactics-advice">${CHALLENGE_PRESETS.map((c,i)=>`<article><h4>${esc(c.name)}</h4><p>${esc(c.description)}</p><small>种子 ${c.seed}</small><div class="tactics-actions"><button data-preset="${i}">载入配置</button></div></article>`).join('')}</div><label>挑战配置<textarea data-challenge aria-label="挑战 JSON 配置" spellcheck="false" rows="14">${esc(JSON.stringify(active || CHALLENGE_PRESETS[0],null,2))}</textarea></label><div class="tactics-actions"><button data-activate>启用此挑战</button><button data-standard>恢复标准模拟</button><button data-export-challenge>导出挑战包</button><button data-import-challenge>导入挑战包</button><input type="file" data-challenge-file accept=".json,application/json" hidden></div><p>当前：${esc(active?.name || '标准模拟')}。启用后从大厅建立新的独立模拟；请先完成或离开当前对局。</p><h3>开发自己的 Mod</h3><p>自托管服务器支持上游内容插件。仓库附有无需脚本的实验守卫与训练资金示例；安装和规则说明见 <a href="https://github.com/drkiyira-dev/stronghold-protocol-personal/blob/main/docs/PERSONAL.zh-CN.md" target="_blank" rel="noopener noreferrer">开发指南</a>。浏览器单人模式可加载随构建校验的原创关卡内容包，暂不接受任意服务器 Mod。</p>`;
     const english=/^en/i.test(api.getLang?.() || '');
-    const stageCard=document.createElement('section');stageCard.className='tactics-original-stage';
-    stageCard.innerHTML=`<small>${english?'UNOFFICIAL ORIGINAL STAGE':'非官方原创关卡'}</small><h3>${english?'Rainfall Defense':'雨夜防线'} <small>RD-01 · v0.1.0</small></h3><p>${english?'A night industrial perimeter: two entrances converge through separate approaches. Hold the junction or split your frontline. Three escalating assaults use existing enemies and combat rules.':'夜间工业设施：两条进攻路线在中部汇流，可选择前沿分守或纵深集中。三轮递进进攻使用现有敌人与战斗规则。'}</p><p>${english?'Win: complete all 3 assaults with at most 4 total leaks and HP remaining. Lose: more than 4 leaks or no HP. Fixed seed 20261102 · current Alliance content · standard enemy scaling.':'通关：守过 3 轮，累计漏敌不超过 4 且生命未耗尽。失败：漏敌超过 4 或生命耗尽。固定种子 20261102 · 盟约当前内容 · 标准难度敌人倍率。'}</p><p class="tactics-note">${english?'Stage recovery is disabled. Refreshing or leaving ends this attempt; your standard save is preserved. Unofficial results are separated from standard achievements and progression.':'本关暂不支持恢复。刷新或离开会结束本次挑战；标准存档保留。关卡战绩与原版成就、等级及统计分开。'}</p><button data-start-original ${api.connection.mode!=='local'?'disabled':''}>${english?'Enter Rainfall Defense':'进入雨夜防线'}</button>`;
+    const stageCard=document.createElement('section');
+    stageCard.className='tactics-original-stage';
+    const lang=english?'en':'zh', local=api.connection.mode==='local';
+    stageCard.innerHTML=`<h3>${english?'Unofficial original stages':'非官方原创关卡'}</h3>
+      <p class="tactics-note">${english?'Keep HP above zero and stay within each leak limit. Leaving or refreshing ends the challenge. Your standard save and progress stay separate.':'守完全部轮次，剩余生命大于零且漏敌未超限即可通关。本关不支持恢复，离开或刷新将结束挑战。标准存档与战绩单独保留。'}</p>
+      <div class="stage-deck">${api.stageCatalog.map(s=>{
+        const diagram=s.layout.map(line=>[...line].map(g=>`<i class="cell-${g==='#'?'void':esc(g)}"></i>`).join('')).join('');
+        const title=esc(s.name[lang]);
+        return `<button type="button" class="stage-tile stage-${s.id}" data-stage-id="${s.id}"
+          ${s.id===ORIGINAL_STAGE_ID?'data-start-original':''} ${local?'':'disabled'}
+          aria-label="${english?'Enter ':'进入'}${title}">
+          <span class="stage-diagram" aria-hidden="true">${diagram}</span>
+          <span class="stage-caption"><small>${esc(s.code)}</small><strong>${title}</strong></span>
+          <span class="stage-objective">${esc(s.description[lang])}</span>
+          <span class="stage-limits">${english?`${s.rounds} waves · ≤ ${s.maxLeaks} leaks · Seed ${s.seed}`:`${s.rounds} 轮 · 最多漏敌 ${s.maxLeaks} · 种子 ${s.seed}`}</span>
+          <span class="stage-play">${english?'Enter':'进入'} ↗</span>
+        </button>`;
+      }).join('')}</div>
+      <p class="tactics-note">${local?(english?'Red marks entrances, blue marks exits. Raised tiles have a light outline.':'红色为入口，蓝色为出口，亮边方格为高台。'):(english?'Switch to local single-player to play these stages.':'请切回本地单人引擎后进入原创关卡。')}</p>`;
     body.prepend(stageCard);
-    const start=stageCard.querySelector('[data-start-original]');
-    start.onclick=run(async()=>{start.disabled=true;try{await api.startOriginalStage();close();}finally{if(start.isConnected)start.disabled=false;}});
+    const starts=stageCard.querySelectorAll('[data-stage-id]');
+    for(const start of starts) start.onclick=run(async()=>{
+      for (const button of starts) button.disabled=true;
+      try {await api.startOriginalStage(start.dataset.stageId);close();}
+      finally {for(const button of starts) if(button.isConnected) button.disabled=!local;}
+    });
     for(const el of body.querySelectorAll('[data-preset]'))el.onclick=()=>{body.querySelector('textarea').value=JSON.stringify(CHALLENGE_PRESETS[Number(el.dataset.preset)],null,2);};
     const read=()=>validateChallenge(JSON.parse(body.querySelector('textarea').value));
     body.querySelector('[data-activate]').onclick=run(async()=>{await api.setChallenge(read());renderChallenges();say('挑战已启用：下一场独立模拟使用此种子和规则');});
