@@ -6,9 +6,34 @@ import {createCoachHandler} from './coach-service.mjs';
 import {createSceneHandler,loadSceneCatalog} from './scene-assets.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
+// The room server owns /cs/ for live rooms. A local solo challenge running
+// beside it uses prebuilt, hashed JSON that the room registry never installed.
+// Serve only exact build-manifest entries. All other paths stay upstream.
+async function bundledContent(publicDir) {
+  const manifest=JSON.parse(await readFile(path.join(publicDir,'artifact-manifest.json'),'utf8'));
+  const files=new Map();
+  for(const name of Object.keys(manifest.files)) {
+    if(/^cs\/[a-f0-9]{16}\/(index|bounds\/official|data\/[a-zA-Z0-9_-]+)\.json$/.test(name)) {
+      files.set('/'+name, path.join(publicDir,name));
+    }
+  }
+  return (req,res)=>{
+    if(req.method!=='GET'&&req.method!=='HEAD')return false;
+    const target=files.get(req.url.split('?')[0]);
+    if(!target)return false;
+    readFile(target).then(body=>{
+      res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Content-Length':body.length,
+        'X-Content-Type-Options':'nosniff','Cache-Control':'private, max-age=86400, immutable'});
+      res.end(req.method==='HEAD'?undefined:body);
+    },()=>res.writeHead(404).end());
+    return true;
+  };
+}
+
 export async function startPersonalServer(options={}){
   const publicDir=options.publicDir || path.join(root,'dist');
   await access(path.join(publicDir,'index.html')).catch(()=>{throw new Error('Build the client first: npm run build');});
+  const serveBundled=await bundledContent(publicDir);
   const coach=createCoachHandler({...options.coach,capabilities:()=>({roomRecovery:recovery?.info() || {enabled:false,mode:'process-memory'}})});
   const stateDir=options.stateDir || process.env.PERSONAL_STATE_DIR;
   let recovery=null;
@@ -32,6 +57,7 @@ export async function startPersonalServer(options={}){
   const close=app.close;app.close=async()=>{scenes?.close();recovery?.stop();await close();recovery?.close();};app.recovery=recovery;app.scenes=scenes;
   const handlers=app.server.listeners('request');app.server.removeAllListeners('request');
   app.server.on('request',(req,res)=>{
+    if(serveBundled(req,res))return;
     if(['/', '/index.html'].includes(req.url.split('?')[0])){
       const set=res.setHeader.bind(res);
       res.setHeader=(name,value)=>{
