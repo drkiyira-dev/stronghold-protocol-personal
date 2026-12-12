@@ -128,15 +128,34 @@ export function mountToolkit(api) {
     body.querySelector('[data-export-raw]').onclick=()=>downloadJSON('stronghold-recovery.json',api.vault.exportRaw());
     body.querySelector('[data-import-save]').onclick=()=>body.querySelector('[data-save-file]').click();
     body.querySelector('[data-save-file]').onchange=run(async()=>{const f=body.querySelector('[data-save-file]').files[0];if(!f)return;if(f.size>1800000)throw new Error('存档文件过大');const raw=await f.text();await api.vaultWrite(()=>api.vault.import(raw));api.refreshSave();renderSaves();say('已合并导入；原有存档仍保留。恢复不同身份的存档前，请在大厅刷新页面。');});
-    if(api.vault.migration){const migration=api.vault.migration();body.insertAdjacentHTML('beforeend',`<section><h3>迁移与回退</h3><p>已无损迁移旧目录到事务保险库。修订 ${migration.revision}；旧浏览器原文保持不变。规则和引擎不同的存档仍拒绝恢复。</p><p>回退会切换到首次升级前的目录；回退前目录另行保留，可撤销。此操作不直接恢复游戏。</p><button data-rollback>回退到升级前目录</button><button data-undo-rollback>撤销目录回退</button></section>`);
+    if(api.vault.migration){
+      const {canUndoRollback}=api.vault.migration();
+      body.insertAdjacentHTML('beforeend',`<section><h3>迁移与回退</h3>
+        <p>首次回退可查看升级前的存档。切换后，两份目录分别保留各自的进度。</p>
+        <button data-rollback ${canUndoRollback?'disabled':''}>切换到回退目录</button>
+        <button data-undo-rollback ${canUndoRollback?'':'disabled'}>返回保留目录（撤销回退）</button></section>`);
+      for(const {digest,at} of api.vault.directoryConflicts()){
+        const download=document.createElement('button');
+        download.textContent='导出旧标签页切换时保留的存档 · '+date(at);
+        download.onclick=run(()=>downloadJSON('stronghold-directory-backup.json',api.vault.exportDirectoryConflict(digest)));
+        body.append(download);
+      }
       if(api.vault.legacyConflict?.()){body.insertAdjacentHTML('beforeend','<p>检测到旧标签页写入。请先关闭旧版本标签页并导出原始数据，再选择保留当前事务进度。旧写入会完整归档，不会变成活动存档。</p><button data-reconcile>已关闭旧页：归档冲突并继续当前进度</button>');body.querySelector('[data-reconcile]').onclick=run(async()=>{api.assertCanSwitch();await api.vault.reconcileLegacy();api.refreshSave();renderSaves();say('旧写入已归档，当前活动进度保持不变。');});}
-      body.querySelector('[data-rollback]').onclick=run(async()=>{api.assertCanSwitch();await api.vault.rollbackMigration();api.refreshSave();renderSaves();say('目录已回退，回退前数据仍保留。选择休整存档后再恢复游戏。');});
-      body.querySelector('[data-undo-rollback]').onclick=run(async()=>{api.assertCanSwitch();await api.vault.undoRollback();api.refreshSave();renderSaves();say('已恢复回退前目录。');});
+      body.querySelector('[data-rollback]').onclick=run(async()=>{api.assertCanSwitch();await api.vault.rollbackMigration();say('已切换目录，可选择存档恢复休整。');});
+      body.querySelector('[data-undo-rollback]').onclick=run(async()=>{api.assertCanSwitch();await api.vault.undoRollback();say('已打开保留的存档目录。');});
     }
     for(const el of body.querySelectorAll('[data-restore]'))el.onclick=run(async()=>{await api.restore(el.dataset.restore);close();});
     for(const el of body.querySelectorAll('[data-pin]'))el.onclick=run(async()=>{const s=saves.find(s=>s.id===el.dataset.pin);await api.vaultWrite(()=>api.vault.save(s.snapshot,{manual:true,label:'手动保留',activate:false}));api.refreshSave();renderSaves();say('备份已保留');});
     for(const el of body.querySelectorAll('[data-export]'))el.onclick=()=>downloadJSON(`prep-round-${saves.find(s=>s.id===el.dataset.export).snapshot.round}.json`,api.vault.exportOne(el.dataset.export));
   }
+  // The vault also notifies on commits from another tab.
+  api.vault.subscribe?.(()=>{
+    if(!dialog.open || tab!=='saves')return;
+    const undo=body.querySelector('[data-undo-rollback]');
+    if(!undo)return;
+    const shouldDisableUndo=!api.vault.migration().canUndoRollback;
+    if(undo.disabled!==shouldDisableUndo)renderSaves();
+  });
   function renderChallenges() {
     const active=api.challenge();
     body.innerHTML=`<h3>声明式挑战工坊</h3><p>固定种子让对比更有意义。挑战支持部署上限、禁用干员、禁止刷新与禁止装备，独立记录复盘，不计入标准战绩。挑战包仅包含 JSON，不执行脚本。</p><div class="tactics-advice">${CHALLENGE_PRESETS.map((c,i)=>`<article><h4>${esc(c.name)}</h4><p>${esc(c.description)}</p><small>种子 ${c.seed}</small><div class="tactics-actions"><button data-preset="${i}">载入配置</button></div></article>`).join('')}</div><label>挑战配置<textarea data-challenge aria-label="挑战 JSON 配置" spellcheck="false" rows="14">${esc(JSON.stringify(active || CHALLENGE_PRESETS[0],null,2))}</textarea></label><div class="tactics-actions"><button data-activate>启用此挑战</button><button data-standard>恢复标准模拟</button><button data-export-challenge>导出挑战包</button><button data-import-challenge>导入挑战包</button><input type="file" data-challenge-file accept=".json,application/json" hidden></div><p>当前：${esc(active?.name || '标准模拟')}。启用后从大厅建立新的独立模拟；请先完成或离开当前对局。</p><h3>开发自己的 Mod</h3><p>自托管服务器支持上游内容插件。仓库附有无需脚本的实验守卫与训练资金示例；安装和规则说明见 <a href="https://github.com/drkiyira-dev/stronghold-protocol-personal/blob/main/docs/PERSONAL.zh-CN.md" target="_blank" rel="noopener noreferrer">开发指南</a>。浏览器单人模式可加载随构建校验的原创关卡内容包，暂不接受任意服务器 Mod。</p>`;
