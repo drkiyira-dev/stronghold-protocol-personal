@@ -98,7 +98,7 @@ function engine(){
       if(preferred)worker.postMessage({t:'local.identity',playerId:preferred.options.seats[0].playerId});
       if(challenge)worker.postMessage({t:'local.challenge',challenge});
       if(currentSocket?.readyState===0)currentSocket._open();
-      document.documentElement.dataset.personalEngine='ready';updatePersonalUI();return;
+      document.documentElement.dataset.personalEngine='ready';updatePersonalUI();toolkit?.refreshSaveActions();return;
     }
     if(data.t==='local.checkpoint'){
       if(!restoreSession.accepts(data))return;
@@ -195,7 +195,19 @@ toolkit=mountToolkit({vault,replays,connection,vaultWrite,compatibility:()=>comp
   async importHistory(){if(importedHistory)return;const existing=new Set((await replays.list()).map(r=>r.id));for(const r of loadStats().records.slice(-15)){if(isOriginalStageRecord(r))continue;const id=`legacy-${r.id}`;if(existing.has(id))continue;const row=selfRowOf(r),s=row?.stats || {};await replays.put({format:REPLAY_KIND,version:1,id,at:r.t || Date.now(),round:r.roundsPassed || 1,seed:r.seed,kind:'match-summary',title:`旧版整局汇总 · ${r.roundsPassed || 0} 回合`,summaryOnly:true,partial:false,frames:[],events:[],units:{},names:{},result:null,summary:{damage:s.dmgDealt ?? s.damageDealt,healing:s.healingDone ?? s.healing,deaths:s.deaths,leaks:s.leaks}});}importedHistory=true;},
 });
 let autoRestoreStarted=false;
-store.subscribe(()=>{const route=selectRoute(store.get());badge.classList.toggle('in-match',route==='game');updatePersonalUI();if(route==='lobby'&&ready&&!autoRestoreStarted&&sessionStorage.getItem('stronghold.personal.restore')){autoRestoreStarted=true;const value=stagedRestore();resumeCheckpoint(value || null).catch(e=>{saveError=e.message;updatePersonalUI();}).finally(()=>sessionStorage.removeItem('stronghold.personal.restore'));}});
+store.subscribe(()=>{
+  const state=store.get(), route=selectRoute(state);
+  badge.classList.toggle('in-match',route==='game');
+  updatePersonalUI();
+  // After a cross-profile reload the lobby can appear before the worker has
+  // registered the player. Do not consume the pending save until welcome.
+  if(route!=='lobby'||!ready||autoRestoreStarted||state.connection.status!=='online'||!state.me.playerId)return;
+  if(!sessionStorage.getItem('stronghold.personal.restore'))return;
+  autoRestoreStarted=true;
+  const value=stagedRestore();
+  resumeCheckpoint(value || null).catch(e=>{saveError=e.message;updatePersonalUI();})
+    .finally(()=>sessionStorage.removeItem('stronghold.personal.restore'));
+});
 window.addEventListener('storage',()=>{checkpoint=vault.active();updatePersonalUI();});
 vault.subscribe?.(()=>{checkpoint=vault.active();updatePersonalUI();});
 updatePersonalUI();

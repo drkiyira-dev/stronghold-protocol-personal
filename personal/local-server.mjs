@@ -36,6 +36,7 @@ export async function createLocalServer({ emit, fetchData, data: suppliedData, n
   setSimData(data);
   const registry = new SessionRegistry({ now });
   let preferredIdentity = null, restoring = null, saveQueued = false, lastSaved = '', stopped = false;
+  let restoreFrames = null;
   let challenge = null;
   let originalStage = null, stageLoading = false, stageRequest = null, stageCreating = false, stageAbort = null;
   const createSession = registry.create.bind(registry);
@@ -102,6 +103,9 @@ export async function createLocalServer({ emit, fetchData, data: suppliedData, n
       if (!session || session.playerId !== snapshot.options.seats[0].playerId) throw new Error('存档身份不匹配，请重新打开页面。');
       if (lobby.roomOf(session)?.match) throw new Error('请先离开当前模拟。');
       originalStage = null; setSimData(data); emit({t:'local.stage-cleared'});
+      // The lobby broadcasts even when construction fails. Buffer the
+      // synchronous attempt so the UI never sees a discarded room.
+      restoreFrames = [];
       const created = lobby.create(session, { mode: 'solo', difficulty: snapshot.options.difficulty });
       if (!created.ok) throw new Error(created.detail || created.error);
       createdRoom=lobby.roomOf(session);
@@ -112,10 +116,13 @@ export async function createLocalServer({ emit, fetchData, data: suppliedData, n
       match.personalRestoreRequestId=requestId;
       const confirmed=captureCheckpoint(match);
       challenge = snapshot.challenge || null;
+      const frames = restoreFrames;
+      restoreFrames = null;
+      for (const frame of frames) emit(frame);
       emit({ t: 'local.restored', round: snapshot.round,requestId,snapshot:confirmed });
       saveSoon();
     } catch (error) {if(createdRoom&&lobby.roomOf(session)===createdRoom)lobby.leave(session);emit({ t: 'local.restore-error',requestId,message: error.message }); }
-    finally { restoring = null; }
+    finally { restoring = null; restoreFrames = null; }
   }
   function finishStageDeparture(result) {
     if (result?.ok && originalStage) {
@@ -181,7 +188,8 @@ export async function createLocalServer({ emit, fetchData, data: suppliedData, n
         if (activeStage) message = stageResult(message, activeStage);
         const activeChallenge=activeMatch?.personalChallenge;
         if(message.t==='m.result' && activeChallenge){message.test=true;message.personalChallenge=activeChallenge;}
-        emit(message);
+        if (restoreFrames) restoreFrames.push(message);
+        else emit(message);
         if (message.t === 'm.result' && !activeStage) { lastSaved = ''; emit({ t: 'local.clear-checkpoint',runId:activeMatch?.personalRunId,restoreRequestId:activeMatch?.personalRestoreRequestId }); }
         saveSoon();
       },

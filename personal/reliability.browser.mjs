@@ -110,8 +110,49 @@ try{
   const gameplay=s=>{const v=structuredClone(s);delete v.match.battlePrefix;return v;};
   assert.deepEqual(gameplay(twice.snapshot.state),gameplay(once.snapshot.state));
   await page.screenshot({path:output+'restored-preparation.png'});
+  // A valid import from a fresh profile must survive the identity-changing
+  // reload on the very first attempt. An invalid import alone can appear to
+  // pass if the worker rejects every restore before it has a player.
+  const imported=fixture('p_imported');
+  const candidate=vault.save(imported,{manual:true,activate:false});
+  // A returning player can open the vault while the local worker is loading.
+  // Delay only its HTTP response. The page, IndexedDB and engine are real.
+  let releaseWorker;
+  const workerGate=new Promise(resolve=>{releaseWorker=resolve;});
+  await page.route('**/personal/local-server-*.js',async route=>{
+    await workerGate;
+    await route.continue();
+  },{times:1});
+  try {
+    await page.reload({waitUntil:'domcontentloaded'});await login();
+    await page.locator('.tactics-open').click();
+    await page.locator('[data-tab="saves"]').click();
+    await page.locator('.tactics-save-list [data-restore]:disabled').first().waitFor();
+    assert.equal(await page.locator('[data-compatibility]').first().innerText(),'正在读取引擎版本');
+    await page.locator('[data-import-save]').focus();
+  }finally{releaseWorker();}
+  await page.waitForFunction(()=>document.documentElement.dataset.personalEngine==='ready');
+  await page.locator('.tactics-save-list [data-restore]:enabled').first().waitFor();
+  assert.equal(await page.locator('[data-compatibility]').first().innerText(),'可恢复至休整阶段');
+  assert.equal(await page.locator('[data-import-save]').evaluate(el=>document.activeElement===el),true,'keep vault focus while the engine loads');
+  await page.evaluate(async()=>{window.restoreTestStore=(await import('/js/store.js')).store;});
+  await page.waitForFunction(()=>window.restoreTestStore.get().connection.status==='online'&&window.restoreTestStore.get().me.playerId==='p_b');
+  await page.locator('[data-save-file]').setInputFiles({
+    name:'other-player.json',mimeType:'application/json',buffer:Buffer.from(vault.exportOne(candidate.id)),
+  });
+  const restore=page.locator('[data-restore="'+candidate.id+'"]');
+  await restore.waitFor();
+  assert.equal((await readVault()).activeId,twice.activeId,'import must not activate a candidate');
+  assert.equal(await restore.isEnabled(),true);
+  await Promise.all([page.waitForEvent('domcontentloaded'),restore.click()]);
+  await page.waitForFunction(()=>!sessionStorage.getItem('stronghold.personal.restore'));
+  const switched=await readVault();
+  assert.equal(switched.snapshot?.runId,imported.runId,'must restore the imported run on the first click after an identity change');
+  assert.equal(switched.snapshot.options.seats[0].playerId,'p_imported');
+  assert.deepEqual(gameplay(switched.snapshot.state),gameplay(imported.state));
+  await page.locator('.shopbar').waitFor();
   assert.deepEqual(errors,[],'unexpected browser exceptions');
-  const report={checks:7,missingMetrics:'unknown',truncation:'visible',legacyQuality:'unknown',failedRestore:'old active retained',identityReload:'passed',preferenceWriteFailure:'restore committed, warning visible',repeatedRestore:'same runId and state',externalAssets:'intentionally blocked',productionModified:false};
+  const report={checks:9,earlyVault:'refresh after worker load',validImport:'first click after identity change',missingMetrics:'unknown',truncation:'visible',legacyQuality:'unknown',failedRestore:'old active retained',identityReload:'passed',preferenceWriteFailure:'restore committed, warning visible',repeatedRestore:'same runId and state',externalAssets:'intentionally blocked',productionModified:false};
   await writeFile(output+'reliability-browser.json',JSON.stringify(report,null,2)+'\n');
   console.log(JSON.stringify(report));
 }catch(error){
