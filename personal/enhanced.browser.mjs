@@ -32,10 +32,72 @@ try{
   const verified=await a.evaluate(async({snapshot,failure})=>{const before=v.exportRaw(),put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args){if(this.name!=='vault')return put.apply(this,args);if(failure==='quota')throw new DOMException('Quota exceeded','QuotaExceededError');const r=put.apply(this,args);this.transaction.abort();return r;};let refused=false;
    try{await v.save(snapshot);}catch{refused=true;}finally{IDBObjectStore.prototype.put=put;}await v.reload();return refused&&v.exportRaw()===before;},{snapshot:next(3),failure});assert.equal(verified,true);checks.push(failure+' leaves committed vault unchanged');
  }
- await a.evaluate(()=>v.rollbackMigration());assert.equal(await a.evaluate(()=>v.list().length),1);await a.evaluate(()=>v.undoRollback());assert.equal(await a.evaluate(()=>v.list().length),3);checks.push('migration rollback and undo retain both versions');
+ // Neither tab receives broadcasts here, so both initially believe the same
+ // action is available. The second transaction must protect the first backup.
+ const upgradedCatalog=await a.evaluate(()=>v.export());
+ const revision=await a.evaluate(()=>v.migration().revision);
+ const rollbacks=await Promise.allSettled([a.evaluate(()=>v.rollbackMigration()),b.evaluate(()=>v.rollbackMigration())]);
+ assert.equal(rollbacks.filter(result=>result.status==='fulfilled').length,1);
+ assert.match(rollbacks.find(result=>result.status==='rejected').reason.message,/目录已切换/);
+ await a.evaluate(()=>v.reload());
+ assert.equal(await a.evaluate(()=>v.migration().revision),revision+1);
+ assert.equal(await a.evaluate(()=>v.list().length),1);
+ await a.evaluate(s=>v.save(s),next(8));
+ const rollbackCatalog=await a.evaluate(()=>v.export());
+ await a.evaluate(async()=>{
+   v.close();
+   window.v=await (await import('/__vault.mjs')).createTransactionalVault(indexedDB,localStorage,{channel:false});
+ });
+ assert.equal(await a.evaluate(()=>v.migration().canUndoRollback),true);
+ const undos=await Promise.allSettled([a.evaluate(()=>v.undoRollback()),b.evaluate(()=>v.undoRollback())]);
+ assert.equal(undos.filter(result=>result.status==='fulfilled').length,1);
+ assert.match(undos.find(result=>result.status==='rejected').reason.message,/没有可撤销/);
+ await a.evaluate(()=>v.reload());
+ assert.equal(await a.evaluate(()=>v.migration().canUndoRollback),false);
+ assert.equal(await a.evaluate(()=>v.export()),upgradedCatalog);
+ await a.evaluate(()=>v.rollbackMigration());
+ assert.equal(await a.evaluate(()=>v.export()),rollbackCatalog);
+ assert.deepEqual(await a.evaluate(()=>v.active()),next(8));
+ await a.evaluate(()=>v.undoRollback());
+ assert.equal(await a.evaluate(()=>v.export()),upgradedCatalog);
+ checks.push('duplicate rollback and undo across tabs preserve both catalogs and their active checkpoints, including after reopen');
  assert.deepEqual(await a.evaluate(keys=>keys.map(k=>[k,localStorage.getItem(k)]),[...memory.keys()]),[...memory]);
  const conflict=await a.evaluate(async({key,snapshot})=>{const before=v.exportRaw();localStorage.setItem(key,' '+localStorage.getItem(key));let message='';try{await v.save(snapshot);}catch(e){message=e.message;}return {blocked:message.includes('旧版本标签页'),unchanged:JSON.parse(v.exportRaw()).current.revision===JSON.parse(before).current.revision};},{key:VAULT_KEYS.find(k=>memory.has(k)),snapshot:next(4)});
- assert.deepEqual(conflict,{blocked:true,unchanged:true});checks.push('old-tab writes block mutation without discarding either source');await a.evaluate(()=>v.reconcileLegacy());await a.evaluate(s=>v.save(s,{manual:true,activate:false}),next(5));assert.equal(await a.evaluate(()=>JSON.parse(v.exportRaw()).current.legacyArchives.length),1);checks.push('explicit conflict reconciliation archives old writes before resuming');await a.evaluate(()=>v.close());await b.evaluate(()=>v.close());await context.close();
+ assert.deepEqual(conflict,{blocked:true,unchanged:true});checks.push('old-tab writes block mutation without discarding either source');await a.evaluate(()=>v.reconcileLegacy());await a.evaluate(s=>v.save(s,{manual:true,activate:false}),next(5));assert.equal(await a.evaluate(()=>JSON.parse(v.exportRaw()).current.legacyArchives.length),1);checks.push('explicit conflict reconciliation archives old writes before resuming');
+ // Reproduce the write made by a v16 tab after the newer tab has undone a
+ // rollback. v16 replaces raw and rollbackBackup, preserving unknown fields.
+ const oldTabRollback=()=>b.evaluate(async()=>{
+   const db=await new Promise((resolve,reject)=>{
+     const open=indexedDB.open('stronghold.personal.vault',1);
+     open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
+   });
+   try{
+     await new Promise((resolve,reject)=>{
+       const tx=db.transaction('vault','readwrite'),store=tx.objectStore('vault'),get=store.get('active');
+       get.onsuccess=()=>{
+         const record=get.result;
+         record.rollbackBackup=record.raw;
+         record.raw=structuredClone(record.migration.original);
+         record.revision++;
+         store.put(record,'active');
+       };
+       tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+     });
+   }finally{db.close();}
+ });
+ const beforeOldTab=await a.evaluate(()=>v.export());
+ await oldTabRollback();await a.evaluate(()=>v.undoRollback());
+ assert.equal(await a.evaluate(()=>v.export()),beforeOldTab);
+ assert.deepEqual(await a.evaluate(()=>v.directoryConflicts()),[]);
+ await oldTabRollback();await a.evaluate(s=>v.save(s),next(9));
+ await a.evaluate(()=>v.undoRollback());
+ assert.equal(await a.evaluate(()=>v.export()),beforeOldTab);
+ const recovered=await a.evaluate(()=>v.directoryConflicts().map(({digest})=>v.exportDirectoryConflict(digest)));
+ assert.deepEqual(recovered,[rollbackCatalog]);
+ await a.evaluate(()=>v.rollbackMigration());
+ assert.deepEqual(await a.evaluate(()=>v.active()),next(9));
+ checks.push('old v16 rollback with and without subsequent writes retains all distinct directories as usable saves');
+ await a.evaluate(()=>v.close());await b.evaluate(()=>v.close());await context.close();
 
  const ui=await browser.newContext({viewport:{width:1440,height:900}});await ui.route('**/*',route=>new URL(route.request().url()).origin===app.url?route.continue():route.abort());
  await ui.addInitScript(()=>{Object.defineProperty(crypto,'randomUUID',{value:undefined});});
@@ -49,6 +111,29 @@ try{
  await page.evaluate(()=>{window.keyLeaks=0;document.addEventListener('keydown',()=>window.keyLeaks++);});await page.keyboard.press('r');assert.equal(await page.evaluate(()=>keyLeaks),0);
  await page.getByRole('tab',{name:'战斗复盘',exact:true}).focus();await page.keyboard.press('ArrowLeft');assert.equal(await page.getByRole('tab',{name:'终端概览',exact:true}).getAttribute('aria-selected'),'true');await page.keyboard.press('Escape');assert.equal(await page.locator('.tactics-open').evaluate(el=>document.activeElement===el),true);checks.push('modal traps shortcuts, supports tab arrows and returns focus');
  await page.getByRole('button',{name:'战术终端',exact:true}).click();await page.getByRole('tab',{name:'战斗复盘',exact:true}).click();
+ await page.getByRole('tab',{name:'存档保险库',exact:true}).click();
+ const rollback=page.locator('[data-rollback]'),undo=page.locator('[data-undo-rollback]');
+ assert.equal(await undo.isDisabled(),true);
+ // A file imported in the retained directory must not leak into the original
+ // directory. Its restore action must be usable immediately after undo.
+ await page.locator('[data-save-file]').setInputFiles({
+   name:'checkpoint.json',mimeType:'application/json',buffer:Buffer.from(legacy.export()),
+ });
+ const importedSave=page.locator('[data-restore]');
+ await page.locator('[data-restore]:enabled').waitFor();
+ const importedId=await importedSave.getAttribute('data-restore');
+ assert.match(await page.locator('.tactics-status').innerText(),/页面会自动刷新/);
+ await rollback.click();
+ await page.locator('[data-rollback]:disabled').waitFor();
+ assert.equal(await importedSave.count(),0);
+ await undo.click();
+ await page.locator('[data-undo-rollback]:disabled').waitFor();
+ assert.equal(await rollback.isEnabled(),true);
+ checks.push('save vault offers only the available directory action');
+ assert.equal(await importedSave.getAttribute('data-restore'),importedId);
+ assert.equal(await importedSave.isEnabled(),true);
+ checks.push('undo restores the imported checkpoint and its ready action without a manual refresh');
+ await page.getByRole('tab',{name:'战斗复盘',exact:true}).click();
  let mode='valid',delayed;await page.route('**/api/mock-coach',async route=>{const body=route.request().postDataJSON();assert.ok(!JSON.stringify(body).includes('private-run'));if(mode==='delayed'){delayed=route;return;}
   await route.fulfill({contentType:'application/json',body:JSON.stringify({model:'local mock',cards:[{observation:'Mock observed fact',hypothesis:'Mock hypothesis',action:'Mock next action',refs:[mode==='valid'?body.references[0].id:'foreign-evidence']}]})});});
  await page.evaluate(url=>sessionStorage.setItem('stronghold.coach.endpoint',url+'/api/mock-coach'),app.url);

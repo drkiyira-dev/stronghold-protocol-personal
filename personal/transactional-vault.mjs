@@ -4,6 +4,30 @@ export const VAULT_DB='stronghold.personal.vault';
 const keys=[...VAULT_KEYS,LEGACY_SAVE_KEY,RECOVERY_KEY];
 const copy=v=>structuredClone(v);
 function view(raw){const map=new Map(Object.entries(raw));return {map,vault:createSaveVault({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)})};}
+// A v16 tab can roll back after a newer tab has already undone a rollback.
+// In that case rollbackDirectory, rollbackBackup and raw can all differ.
+function retainRollbackEdits(record){
+  const retained=record.rollbackDirectory;
+  if(!retained){
+    record.rollbackDirectory=record.raw;
+    return;
+  }
+
+  const currentText=JSON.stringify(record.raw);
+  const originalText=JSON.stringify(record.migration.original);
+  if(currentText===originalText)return; // v16 reopened the untouched migration source
+  const retainedText=JSON.stringify(retained);
+  if(currentText!==retainedText && retainedText!==originalText){
+    const digest=sha256Hex(retainedText);
+    const archives=record.legacyArchives ?? [];
+    if(!archives.some(a=>a.reason==='directory-conflict' && a.digest===digest)){
+      if(archives.length>=3)throw new Error('目录冲突备份已满。请导出原始恢复数据，三份目录均已保留。');
+      archives.push({reason:'directory-conflict',digest,raw:retained,at:Date.now()});
+      record.legacyArchives=archives;
+    }
+  }
+  record.rollbackDirectory=record.raw;
+}
 export function planVaultMigration(raw,now=Date.now()){
   const original=copy(raw),v=view(raw); // Reuse the validated legacy codec; never modify the source storage.
   return {version:3,revision:0,raw:Object.fromEntries(v.map),sourceDigest:sha256Hex(JSON.stringify(original)),
@@ -44,7 +68,14 @@ export async function createTransactionalVault(indexedDB,legacy,{onChange=()=>{}
     save:(...a)=>mutate('save',a),complete:(...a)=>mutate('complete',a),select:(...a)=>mutate('select',a),
     import:raw=>mutate('import',[raw]),export:()=>view(cached.raw).vault.export(),exportOne:id=>view(cached.raw).vault.exportOne(id),
     exportRaw:()=>JSON.stringify({version:3,current:cached,legacyNow:readLegacy()}),
-    migration:()=>({id:cached.migration.id,at:cached.migration.at,sourceDigest:cached.migration.sourceDigest,revision:cached.revision,receipts:copy(cached.receipts)}),
+    migration:()=>({id:cached.migration.id,at:cached.migration.at,sourceDigest:cached.migration.sourceDigest,revision:cached.revision,canUndoRollback:!!cached.rollbackBackup,receipts:copy(cached.receipts)}),
+    directoryConflicts:()=>(cached.legacyArchives ?? [])
+      .filter(a=>a.reason==='directory-conflict').map(({digest,at})=>({digest,at})),
+    exportDirectoryConflict:digest=>{
+      const archive=cached.legacyArchives?.find(a=>a.reason==='directory-conflict' && a.digest===digest);
+      if(!archive)throw new Error('找不到这份目录冲突备份。');
+      return view(archive.raw).vault.export();
+    },
     legacyConflict:()=>sha256Hex(JSON.stringify(readLegacy()))!==cached.sourceDigest,
     reconcileLegacy:()=>transact(next=>{
       const raw=readLegacy(),digest=sha256Hex(JSON.stringify(raw));if(digest===next.sourceDigest)return;
@@ -52,8 +83,24 @@ export async function createTransactionalVault(indexedDB,legacy,{onChange=()=>{}
       next.legacyArchives=[...(next.legacyArchives || []),{raw,digest,at:Date.now()}];next.sourceDigest=digest;
       next.receipts=[...next.receipts,{revision:next.revision+1,operation:'archive-old-tab-write',at:Date.now()}].slice(-20);
     },{reconcile:true}),
-    rollbackMigration:()=>transact(next=>{next.rollbackBackup=copy(next.raw);next.raw=copy(next.migration.original);next.receipts.push({revision:next.revision+1,operation:'rollback-migration',at:Date.now()});next.receipts=next.receipts.slice(-20);}),
-    undoRollback:()=>transact(next=>{if(!next.rollbackBackup)throw new Error('没有回退前备份');const previous=copy(next.raw);next.raw=next.rollbackBackup;next.rollbackBackup=previous;}),
+    rollbackMigration:()=>transact(next=>{
+      // Inspect the committed record inside the write transaction: another tab
+      // may already have switched directories since this tab rendered its controls.
+      if(next.rollbackBackup)throw new Error('目录已切换，保留的备份仍可打开。');
+      next.rollbackBackup=next.raw;
+      next.raw=next.rollbackDirectory ?? copy(next.migration.original);
+      delete next.rollbackDirectory;
+      next.receipts=[...next.receipts,{revision:next.revision+1,operation:'rollback-migration',at:Date.now()}].slice(-20);
+    }),
+    undoRollback:()=>transact(next=>{
+      if(!next.rollbackBackup)throw new Error('没有可撤销的目录回退。');
+      // Keep progress written while viewing the other directory, including when
+      // an older v3 record already contains a pair without direction metadata.
+      retainRollbackEdits(next);
+      next.raw=next.rollbackBackup;
+      delete next.rollbackBackup;
+      next.receipts=[...next.receipts,{revision:next.revision+1,operation:'undo-rollback',at:Date.now()}].slice(-20);
+    }),
     reload,subscribe:fn=>{subscribers.add(fn);return()=>subscribers.delete(fn);},
     close(){closed=true;bus?.close();db.close();},
   };
