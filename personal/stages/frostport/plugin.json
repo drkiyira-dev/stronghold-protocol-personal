@@ -1,0 +1,33 @@
+{
+  "manifest": 2,
+  "id": "frostport",
+  "name": {
+    "zh": "霜港双桥",
+    "en": "Frostport Narrows"
+  },
+  "description": {
+    "zh": "两座浮桥各有出口。上桥先来敌，下桥随后提速，中央高台可以支援两岸。",
+    "en": "Two bridges, two exits. The north bridge is hit first. Watch the faster south lane and use the central platforms to cover both."
+  },
+  "version": "0.1.0",
+  "app": ">=0.3.3 <0.4.0",
+  "api": 1,
+  "class": "content",
+  "scope": [
+    "room"
+  ],
+  "sourceLang": "zh",
+  "license": "GPL-3.0-or-later",
+  "authors": [
+    "Dr.Kiriya"
+  ],
+  "credits": [
+    "Built with OpenAI Codex; based on sganggs/Stronghold-Protocol."
+  ],
+  "permissions": [
+    "data.add"
+  ],
+  "data": [
+    "content.json"
+  ]
+}

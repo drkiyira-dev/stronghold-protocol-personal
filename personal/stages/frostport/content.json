@@ -1,0 +1,187 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "stages",
+      "id": "stage_x_frostport_bridges",
+      "value": {
+        "name": "霜港双桥",
+        "rows": [
+          "aaaaaaaaaa#aaaaaaaaaa",
+          "#####################",
+          "#####################",
+          "#####################",
+          "#####################",
+          "#####################",
+          "XXXXXXXXXXXXXXXXXXXXX",
+          "aaaaaaaaaa###########",
+          "#####################",
+          "##ErhrrrrrSrrrrrhrE##",
+          "##hrrrh##h#h##hrrrh##",
+          "###hh#rrrhhhrrr#hh###",
+          "##ErrrrhrrSrrhrrrrE##",
+          "XXXXXXXXXXXXXXXXXXXXX",
+          "#######fffffff#######",
+          "#######Sffffff#######",
+          "#######fffffff#######",
+          "#######fffffff#######",
+          "#######Sffffff#######"
+        ],
+        "tiles": {
+          "#": {"tileKey":"tile_forbidden","height":"HIGH","buildable":"NONE","passable":"FLY_ONLY","groundPassable":false,"flyPassable":true,"special":null,"bb":{}},
+          "X": {"tileKey":"tile_forbidden","height":"HIGH","buildable":"NONE","passable":"NONE","groundPassable":false,"flyPassable":false,"special":null,"bb":{}},
+          "a": {"tileKey":"tile_achand","height":"HIGH","buildable":"ALL","passable":"FLY_ONLY","groundPassable":false,"flyPassable":true,"special":null,"bb":{}},
+          "r": {"tileKey":"tile_road","height":"LOW","buildable":"ALL","passable":"ALL","groundPassable":true,"flyPassable":true,"special":null,"bb":{}},
+          "h": {"tileKey":"tile_wall","height":"HIGH","buildable":"RANGED","passable":"FLY_ONLY","groundPassable":false,"flyPassable":true,"special":null,"bb":{}},
+          "E": {"tileKey":"tile_end","height":"LOW","buildable":"NONE","passable":"ALL","groundPassable":true,"flyPassable":true,"special":null,"bb":{}},
+          "S": {"tileKey":"tile_start","height":"LOW","buildable":"NONE","passable":"ALL","groundPassable":true,"flyPassable":true,"special":null,"bb":{}},
+          "f": {"tileKey":"tile_floor","height":"LOW","buildable":"NONE","passable":"ALL","groundPassable":true,"flyPassable":true,"special":null,"bb":{}}
+        },
+        "modes": ["mode_x_frostport_patrol"],
+        "options": {
+          "originalStage": {
+            "format": "stronghold-original-stage",
+            "version": 1,
+            "id": "frostport",
+            "name": {"zh":"霜港双桥","en":"Frostport Narrows"},
+            "release": "0.1.0",
+            "seed": 1207,
+            "modeId": "mode_x_frostport_patrol",
+            "stageId": "stage_x_frostport_bridges",
+            "compatibleVersions": ["act2autochess"],
+            "rounds": 3,
+            "maxLeaks": 4,
+            "savePolicy": "disabled",
+            "environment": {"kind":"snow","tint":"#d4f6ff","maxParticles":20},
+            "description": {
+              "zh": "两座浮桥各有出口。上桥先来敌，下桥随后提速，中央高台可以支援两岸。",
+              "en": "Two bridges, two exits. The north bridge is hit first. Watch the faster south lane and use the central platforms to cover both."
+            },
+            "code": "FP-02"
+          }
+        }
+      }
+    },
+    {
+      "file": "waves",
+      "id": "wave_x_frostport_1",
+      "value": {
+        "kind": "normal",
+        "solo": true,
+        "maxPlayTime": 65,
+        "dp": {"init":10,"perSec":1,"max":99},
+        "characterLimit": 8,
+        "moveMultiplier": 0.5,
+        "bgm": "bat_kazimierz2_2",
+        "routes": [
+          {"motion":"WALK","start":[12,10],"end":[12,2],"checkpoints":[[12,8],[11,8],[11,6],[12,6]]},
+          {"motion":"WALK","start":[9,10],"end":[9,2],"checkpoints":[[9,5],[10,5],[10,3],[9,3]]}
+        ],
+        "spawns": [{"time":2,"key":"enemy_1007_slime","count":4,"interval":3.7,"routeIndex":0},{"time":8,"key":"enemy_1007_slime","count":4,"interval":3.6,"routeIndex":1}]
+      }
+    },
+    {
+      "file": "waves",
+      "id": "wave_x_frostport_2",
+      "value": {
+        "kind": "normal",
+        "solo": true,
+        "maxPlayTime": 65,
+        "dp": {"init":10,"perSec":1,"max":99},
+        "characterLimit": 8,
+        "moveMultiplier": 0.5,
+        "bgm": "bat_kazimierz2_2",
+        "routes": [
+          {"motion":"WALK","start":[12,10],"end":[12,2],"checkpoints":[[12,8],[11,8],[11,6],[12,6]]},
+          {"motion":"WALK","start":[9,10],"end":[9,2],"checkpoints":[[9,5],[10,5],[10,3],[9,3]]}
+        ],
+        "spawns": [
+          {"time":2,"key":"enemy_1007_slime","count":5,"interval":3,"routeIndex":0},
+          {"time":5,"key":"enemy_1007_slime","count":3,"interval":3,"routeIndex":1},
+          {"time":14,"key":"enemy_1000_gopro_2","count":3,"interval":3.5,"routeIndex":1},
+          {"time":20,"key":"enemy_1000_gopro_2","count":1,"interval":1,"routeIndex":0}
+        ]
+      }
+    },
+    {
+      "file": "waves",
+      "id": "wave_x_frostport_3",
+      "value": {
+        "kind": "normal",
+        "solo": true,
+        "maxPlayTime": 65,
+        "dp": {"init":10,"perSec":1,"max":99},
+        "characterLimit": 8,
+        "moveMultiplier": 0.5,
+        "bgm": "bat_kazimierz2_2",
+        "routes": [
+          {"motion":"WALK","start":[12,10],"end":[12,2],"checkpoints":[[12,8],[11,8],[11,6],[12,6]]},
+          {"motion":"WALK","start":[9,10],"end":[9,2],"checkpoints":[[9,5],[10,5],[10,3],[9,3]]}
+        ],
+        "spawns": [
+          {"time":2,"key":"enemy_1000_gopro_2","count":3,"interval":4,"routeIndex":1},
+          {"time":4,"key":"enemy_1007_slime","count":5,"interval":2,"routeIndex":0},
+          {"time":13,"key":"enemy_1006_shield","count":1,"interval":1,"routeIndex":0},
+          {"time":16,"key":"enemy_1000_gopro_2","count":3,"interval":3,"routeIndex":0},
+          {"time":18,"key":"enemy_1007_slime","count":4,"interval":2.5,"routeIndex":1}
+        ]
+      }
+    },
+    {
+      "file": "modes",
+      "id": "mode_x_frostport_patrol",
+      "base": "mode_single_funny",
+      "set": {
+        "name": "霜港双桥 · 非官方原创关卡",
+        "code": "FP-02",
+        "desc": "两座浮桥各有出口。上桥先来敌，下桥随后提速，中央高台可以支援两岸。 合计最多漏敌 4 名。",
+        "effectDescList": ["非官方原创关卡","独立布局 / 固定种子 / 三轮进攻","本关禁用休整恢复；标准存档保留"],
+        "stages": ["stage_x_frostport_bridges"],
+        "lastRound": 3,
+        "bossRound": 4,
+        "hiddenRound": null,
+        "rounds": {
+          "1": {
+            "template": "wave_x_frostport_1",
+            "bossTemplates": null,
+            "combatTimeLimit": 65,
+            "levelMaxPlayTime": 65,
+            "prepTime": null,
+            "prepTimeData": 300,
+            "isSpPrepare": false,
+            "isBoss": false,
+            "isHidden": false,
+            "bossOvertimeAfter": null
+          },
+          "2": {
+            "template": "wave_x_frostport_2",
+            "bossTemplates": null,
+            "combatTimeLimit": 65,
+            "levelMaxPlayTime": 65,
+            "prepTime": null,
+            "prepTimeData": 300,
+            "isSpPrepare": false,
+            "isBoss": false,
+            "isHidden": false,
+            "bossOvertimeAfter": null
+          },
+          "3": {
+            "template": "wave_x_frostport_3",
+            "bossTemplates": null,
+            "combatTimeLimit": 65,
+            "levelMaxPlayTime": 65,
+            "prepTime": null,
+            "prepTimeData": 300,
+            "isSpPrepare": false,
+            "isBoss": false,
+            "isHidden": false,
+            "bossOvertimeAfter": null
+          }
+        },
+        "spRounds": [],
+        "bossWeights": {},
+        "hiddenBossWeights": {}
+      }
+    }
+  ]
+}

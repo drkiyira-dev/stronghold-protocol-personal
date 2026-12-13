@@ -83,9 +83,20 @@ See **[setup, saves, coach, challenges and Mods](docs/PERSONAL.md)** ([中文](d
 - `personal/examples/`: importable challenge packages and a data-only Mod example.
 - `dist/`: generated output, not committed. Historical asset-cache scripts are optional maintenance tools and are no longer required by the build.
 
-## Original-stage development preview
+## Original solo challenges
 
-**[Rainfall Defense — 雨夜防线](docs/V15-RAINFALL-DEFENSE.md)** is an unofficial three-assault challenge, reached through Tactical terminal → Challenges. It reuses upstream content plugins, pathfinding and combat; the standard map pool is unchanged. Custom saves are disabled and standard checkpoints are retained. This branch does not deploy or change the Public v14 site. See the [acceptance record](docs/V15-ACCEPTANCE.md) for measured coverage and remaining checks.
+Open **Tactical terminal → Challenges** (战术终端 → 自定义挑战) in local single-player. Select a card to see its rules before you begin. All four unofficial maps use the upstream shop, deployment, pathfinding and combat systems.
+
+| Stage | What to defend | Enemy count by round | Total leak limit |
+| --- | --- | --- | ---: |
+| [RD-01 · Rainfall Defense](docs/V15-RAINFALL-DEFENSE.md) | Two routes meet in the industrial yard | 8 / 12 / 14 | 4 |
+| FP-02 · Frostport Narrows | Guard two separate bridges and exits | 8 / 12 / 16 | 4 |
+| CS-03 · Copper Switchback | Cover the shortcut that opens in round two | 9 / 15 / 18 | 3 |
+| LC-04 · Firefly Court | Catch staggered groups at the island's west lock | 9 / 14 / 21 | 3 |
+
+Survive all three rounds with HP remaining and stay within the leak limit. **Leaving or refreshing ends the challenge.** Your standard preparation save is preserved. Challenges have separate replay records, earn no standard rewards and do not change the standard map pool.
+
+The [three new maps](docs/ORIGINAL-MAPS.md) include local artwork and work without an imported 3D pack. See also the [earlier Rainfall Defense acceptance notes](docs/V15-ACCEPTANCE.md).
 
 ## Verification
 

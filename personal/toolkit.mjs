@@ -5,6 +5,7 @@ import {CHALLENGE_PRESETS,validateChallenge} from './challenges.mjs';
 import {CONNECTION_KEY,validateServerAddress} from './connection.mjs';
 import {resolveEvidence,modelEvidence,validateModelCards} from './evidence.mjs';
 import {createTerminalSession} from './terminal-session.mjs';
+import {ORIGINAL_STAGE_ID} from './custom-stage.mjs';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number.isFinite(v)?Math.round(v).toLocaleString():'—';
@@ -121,13 +122,26 @@ export function mountToolkit(api) {
     ctx.strokeStyle='#224138';for(let x=minX;x<=maxX+1;x++){ctx.beginPath();ctx.moveTo(px(x-.5),py(minY-.5));ctx.lineTo(px(x-.5),py(maxY+.5));ctx.stroke();}for(let y=minY;y<=maxY+1;y++){ctx.beginPath();ctx.moveTo(px(minX-.5),py(y-.5));ctx.lineTo(px(maxX+.5),py(y-.5));ctx.stroke();}
     for(const [id,x,y,hp,maxHp] of frame.units){const u=r.units[id]||{},cx=px(x),cy=py(y);if(u.kind==='device'){ctx.fillStyle='#718477';ctx.fillRect(cx-13,cy-13,26,26);continue;}ctx.globalAlpha=hp>0?1:.3;ctx.fillStyle=u.side==='ally'?'#69e0b6':'#ff857b';ctx.beginPath();ctx.arc(cx,cy,Math.max(5,Math.min(12,scale*.25)),0,Math.PI*2);ctx.fill();ctx.fillStyle='#14291f';ctx.fillRect(cx-16,cy-20,32,4);ctx.fillStyle='#8ce4a6';ctx.fillRect(cx-16,cy-20,32*Math.max(0,Math.min(1,hp/Math.max(1,maxHp))),4);if(u.side==='ally'){ctx.fillStyle='#e2f2eb';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(String(u.name||id).slice(0,8),cx,cy+25);}if(String(id)===String(highlightUnit)){ctx.strokeStyle='#fff1a8';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,18,0,Math.PI*2);ctx.stroke();}ctx.globalAlpha=1;}
   }
+  // The engine can finish loading while the player is already in the vault.
+  // Keep the file input, focus and scroll position intact as checks become available.
+  function refreshSaveActions() {
+    if(!dialog.open||tab!=='saves')return;
+    const saves=new Map(api.vault.list().map(s=>[s.id,s.snapshot]));
+    for(const button of body.querySelectorAll('[data-restore]')){
+      const snapshot=saves.get(button.dataset.restore);
+      const check=snapshot?saveCompatibility(snapshot,api.compatibility()):{ok:false,reason:'存档已变更，请重新打开保险库。'};
+      button.disabled=!(check.ok&&api.connection.mode==='local');
+      button.closest('article').querySelector('[data-compatibility]').textContent=check.reason;
+    }
+  }
   function renderSaves() {
     const saves=api.vault.list();
-    body.innerHTML=`<h3>休整存档保险库</h3><p>这里只保存休整阶段。战斗中退出会回到最近一次休整，不会恢复到战斗中的某一帧。</p><p>自动保留同一局最近 3 个不同状态，最多 18 份存档。手动备份不自动淘汰；IndexedDB 事务原子提交，保留旧副本和迁移前原文。规则或引擎不兼容时保留原档，并说明原因。</p><div class="tactics-actions"><button data-export-all>导出全部备份</button><button data-export-raw>导出原始恢复数据</button><button data-import-save>导入存档</button><input type="file" accept=".json,application/json" data-save-file hidden></div><p>${esc(api.vault.warning())}</p><div class="tactics-save-list">${saves.map(s=>{const c=saveCompatibility(s.snapshot,api.compatibility());return `<article><div><h4>第 ${s.snapshot.round} 回合 ${s.manual?'· 手动备份':''}</h4><p>${esc(date(s.at))} · ${esc(s.label || s.snapshot.options.difficulty)}</p><small>${esc(c.reason)}</small></div><div class="tactics-actions"><button data-restore="${esc(s.id)}" ${c.ok&&api.connection.mode==='local'?'':'disabled'}>恢复休整</button><button data-pin="${esc(s.id)}">保留备份</button><button data-export="${esc(s.id)}">导出</button></div></article>`;}).join('') || '<p>暂无休整存档。进入独立模拟的休整阶段后自动保存。</p>'}</div>`;
+    body.innerHTML=`<h3>休整存档保险库</h3><p>这里只保存休整阶段。战斗中退出会回到最近一次休整，不会恢复到战斗中的某一帧。</p><p>自动保留同一局最近 3 个不同状态，最多 18 份存档。手动备份不自动淘汰；IndexedDB 事务原子提交，保留旧副本和迁移前原文。规则或引擎不兼容时保留原档，并说明原因。</p><div class="tactics-actions"><button data-export-all>导出全部备份</button><button data-export-raw>导出原始恢复数据</button><button data-import-save>导入存档</button><input type="file" accept=".json,application/json" data-save-file hidden></div><p>${esc(api.vault.warning())}</p><div class="tactics-save-list">${saves.map(s=>`<article><div><h4>第 ${s.snapshot.round} 回合 ${s.manual?'· 手动备份':''}</h4><p>${esc(date(s.at))} · ${esc(s.label || s.snapshot.options.difficulty)}</p><small data-compatibility></small></div><div class="tactics-actions"><button data-restore="${esc(s.id)}" disabled>恢复休整</button><button data-pin="${esc(s.id)}">保留备份</button><button data-export="${esc(s.id)}">导出</button></div></article>`).join('') || '<p>暂无休整存档。进入独立模拟的休整阶段后自动保存。</p>'}</div>`;
+    refreshSaveActions();
     body.querySelector('[data-export-all]').onclick=()=>downloadJSON('stronghold-saves.json',api.vault.export());
     body.querySelector('[data-export-raw]').onclick=()=>downloadJSON('stronghold-recovery.json',api.vault.exportRaw());
     body.querySelector('[data-import-save]').onclick=()=>body.querySelector('[data-save-file]').click();
-    body.querySelector('[data-save-file]').onchange=run(async()=>{const f=body.querySelector('[data-save-file]').files[0];if(!f)return;if(f.size>1800000)throw new Error('存档文件过大');const raw=await f.text();await api.vaultWrite(()=>api.vault.import(raw));api.refreshSave();renderSaves();say('已合并导入；原有存档仍保留。恢复不同身份的存档前，请在大厅刷新页面。');});
+    body.querySelector('[data-save-file]').onchange=run(async()=>{const f=body.querySelector('[data-save-file]').files[0];if(!f)return;if(f.size>1800000)throw new Error('存档文件过大');const raw=await f.text();await api.vaultWrite(()=>api.vault.import(raw));api.refreshSave();renderSaves();say('已导入并保留原有存档。恢复其他身份的存档时，页面会自动刷新。');});
     if(api.vault.migration){
       const {canUndoRollback}=api.vault.migration();
       body.insertAdjacentHTML('beforeend',`<section><h3>迁移与回退</h3>
@@ -160,11 +174,32 @@ export function mountToolkit(api) {
     const active=api.challenge();
     body.innerHTML=`<h3>声明式挑战工坊</h3><p>固定种子让对比更有意义。挑战支持部署上限、禁用干员、禁止刷新与禁止装备，独立记录复盘，不计入标准战绩。挑战包仅包含 JSON，不执行脚本。</p><div class="tactics-advice">${CHALLENGE_PRESETS.map((c,i)=>`<article><h4>${esc(c.name)}</h4><p>${esc(c.description)}</p><small>种子 ${c.seed}</small><div class="tactics-actions"><button data-preset="${i}">载入配置</button></div></article>`).join('')}</div><label>挑战配置<textarea data-challenge aria-label="挑战 JSON 配置" spellcheck="false" rows="14">${esc(JSON.stringify(active || CHALLENGE_PRESETS[0],null,2))}</textarea></label><div class="tactics-actions"><button data-activate>启用此挑战</button><button data-standard>恢复标准模拟</button><button data-export-challenge>导出挑战包</button><button data-import-challenge>导入挑战包</button><input type="file" data-challenge-file accept=".json,application/json" hidden></div><p>当前：${esc(active?.name || '标准模拟')}。启用后从大厅建立新的独立模拟；请先完成或离开当前对局。</p><h3>开发自己的 Mod</h3><p>自托管服务器支持上游内容插件。仓库附有无需脚本的实验守卫与训练资金示例；安装和规则说明见 <a href="https://github.com/drkiyira-dev/stronghold-protocol-personal/blob/main/docs/PERSONAL.zh-CN.md" target="_blank" rel="noopener noreferrer">开发指南</a>。浏览器单人模式可加载随构建校验的原创关卡内容包，暂不接受任意服务器 Mod。</p>`;
     const english=/^en/i.test(api.getLang?.() || '');
-    const stageCard=document.createElement('section');stageCard.className='tactics-original-stage';
-    stageCard.innerHTML=`<small>${english?'UNOFFICIAL ORIGINAL STAGE':'非官方原创关卡'}</small><h3>${english?'Rainfall Defense':'雨夜防线'} <small>RD-01 · v0.1.0</small></h3><p>${english?'A night industrial perimeter: two entrances converge through separate approaches. Hold the junction or split your frontline. Three escalating assaults use existing enemies and combat rules.':'夜间工业设施：两条进攻路线在中部汇流，可选择前沿分守或纵深集中。三轮递进进攻使用现有敌人与战斗规则。'}</p><p>${english?'Win: complete all 3 assaults with at most 4 total leaks and HP remaining. Lose: more than 4 leaks or no HP. Fixed seed 20261102 · current Alliance content · standard enemy scaling.':'通关：守过 3 轮，累计漏敌不超过 4 且生命未耗尽。失败：漏敌超过 4 或生命耗尽。固定种子 20261102 · 盟约当前内容 · 标准难度敌人倍率。'}</p><p class="tactics-note">${english?'Stage recovery is disabled. Refreshing or leaving ends this attempt; your standard save is preserved. Unofficial results are separated from standard achievements and progression.':'本关暂不支持恢复。刷新或离开会结束本次挑战；标准存档保留。关卡战绩与原版成就、等级及统计分开。'}</p><button data-start-original ${api.connection.mode!=='local'?'disabled':''}>${english?'Enter Rainfall Defense':'进入雨夜防线'}</button>`;
+    const stageCard=document.createElement('section');
+    stageCard.className='tactics-original-stage';
+    const lang=english?'en':'zh', local=api.connection.mode==='local';
+    stageCard.innerHTML=`<h3>${english?'Unofficial original stages':'非官方原创关卡'}</h3>
+      <p class="tactics-note">${english?'Keep HP above zero and stay within each leak limit. Leaving or refreshing ends the challenge. Your standard save and progress stay separate.':'守完全部轮次，剩余生命大于零且漏敌未超限即可通关。本关不支持恢复，离开或刷新将结束挑战。标准存档与战绩单独保留。'}</p>
+      <div class="stage-deck">${api.stageCatalog.map(s=>{
+        const diagram=s.layout.map(line=>[...line].map(g=>`<i class="cell-${g==='#'?'void':esc(g)}"></i>`).join('')).join('');
+        const title=esc(s.name[lang]);
+        return `<button type="button" class="stage-tile stage-${s.id}" data-stage-id="${s.id}"
+          ${s.id===ORIGINAL_STAGE_ID?'data-start-original':''} ${local?'':'disabled'}
+          aria-label="${english?'Enter ':'进入'}${title}">
+          <span class="stage-diagram" aria-hidden="true">${diagram}</span>
+          <span class="stage-caption"><small>${esc(s.code)}</small><strong>${title}</strong></span>
+          <span class="stage-objective">${esc(s.description[lang])}</span>
+          <span class="stage-limits">${english?`${s.rounds} waves · ≤ ${s.maxLeaks} leaks · Seed ${s.seed}`:`${s.rounds} 轮 · 最多漏敌 ${s.maxLeaks} · 种子 ${s.seed}`}</span>
+          <span class="stage-play">${english?'Enter':'进入'} ↗</span>
+        </button>`;
+      }).join('')}</div>
+      <p class="tactics-note">${local?(english?'Red marks entrances, blue marks exits. Raised tiles have a light outline.':'红色为入口，蓝色为出口，亮边方格为高台。'):(english?'Switch to local single-player to play these stages.':'请切回本地单人引擎后进入原创关卡。')}</p>`;
     body.prepend(stageCard);
-    const start=stageCard.querySelector('[data-start-original]');
-    start.onclick=run(async()=>{start.disabled=true;try{await api.startOriginalStage();close();}finally{if(start.isConnected)start.disabled=false;}});
+    const starts=stageCard.querySelectorAll('[data-stage-id]');
+    for(const start of starts) start.onclick=run(async()=>{
+      for (const button of starts) button.disabled=true;
+      try {await api.startOriginalStage(start.dataset.stageId);close();}
+      finally {for(const button of starts) if(button.isConnected) button.disabled=!local;}
+    });
     for(const el of body.querySelectorAll('[data-preset]'))el.onclick=()=>{body.querySelector('textarea').value=JSON.stringify(CHALLENGE_PRESETS[Number(el.dataset.preset)],null,2);};
     const read=()=>validateChallenge(JSON.parse(body.querySelector('textarea').value));
     body.querySelector('[data-activate]').onclick=run(async()=>{await api.setChallenge(read());renderChallenges();say('挑战已启用：下一场独立模拟使用此种子和规则');});
@@ -185,5 +220,5 @@ export function mountToolkit(api) {
     try {const r=await fetch('/personal/external-assets.json');if(!r.ok)throw new Error('素材索引尚未生成');const a=await r.json();if(tab!=='assets')return;body.innerHTML=`<h3>外部素材与诊断</h3><p>角色、立绘、模型贴图、音乐与语音按需从记录的外部地址读取。站点保留必要的格式适配元数据。外部服务不可用时可能缺图或无声，不改变战斗规则。</p><div class="tactics-metrics"><article><small>外部资源映射</small><strong>${num(Object.keys(a.files).length)}</strong></article><article><small>未映射资源</small><strong>${num(a.unmapped.length)}</strong></article></div><button data-check>检查代表性素材连接</button><pre data-asset-status></pre>`;body.querySelector('[data-check]').onclick=run(async()=>{const lines=[];for(const [path,urls] of Object.entries(a.samples || {})){try{const res=await fetch(urls[0],{method:'GET',signal:AbortSignal.timeout(10000)});await res.body?.cancel();lines.push(`${res.ok?'可用':'异常 '+res.status} · ${path}`);}catch{lines.push(`无法访问 · ${path}`);}body.querySelector('[data-asset-status]').textContent=lines.join('\n');}});}catch(e){body.textContent=e.message;}
   }
   button.onclick=()=>session.open();
-  return {open:()=>button.click(),notify:say,refreshStatus:()=>{if(dialog.open&&tab==='overview')renderOverview();},refresh:()=>{if(dialog.open)render();},close};
+  return {open:()=>button.click(),notify:say,refreshSaveActions,refreshStatus:()=>{if(dialog.open&&tab==='overview')renderOverview();},refresh:()=>{if(dialog.open)render();},close};
 }

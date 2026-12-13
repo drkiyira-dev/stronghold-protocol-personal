@@ -10,7 +10,7 @@ import { Match } from '../upstream/server/match/Match.js';
 import { captureCheckpoint, restoreCheckpoint, validateCheckpoint, checkpointCompatibility } from './checkpoint.mjs';
 import {validateChallenge,challengeViolation} from './challenges.mjs';
 import {checkpointRunId, newRunId} from './run-identity.mjs';
-import {ORIGINAL_STAGE_ID, installStageObjective, stageResult} from './custom-stage.mjs';
+import {ORIGINAL_STAGE_IDS, installStageObjective, stageResult} from './custom-stage.mjs';
 import {loadOriginalStage} from './custom-stage-loader.mjs';
 export {loadOriginalStage};
 
@@ -36,6 +36,7 @@ export async function createLocalServer({ emit, fetchData, data: suppliedData, n
   setSimData(data);
   const registry = new SessionRegistry({ now });
   let preferredIdentity = null, restoring = null, saveQueued = false, lastSaved = '', stopped = false;
+  let restoreFrames = null;
   let challenge = null;
   let originalStage = null, stageLoading = false, stageRequest = null, stageCreating = false, stageAbort = null;
   const createSession = registry.create.bind(registry);
@@ -102,6 +103,9 @@ export async function createLocalServer({ emit, fetchData, data: suppliedData, n
       if (!session || session.playerId !== snapshot.options.seats[0].playerId) throw new Error('存档身份不匹配，请重新打开页面。');
       if (lobby.roomOf(session)?.match) throw new Error('请先离开当前模拟。');
       originalStage = null; setSimData(data); emit({t:'local.stage-cleared'});
+      // The lobby broadcasts even when construction fails. Buffer the
+      // synchronous attempt so the UI never sees a discarded room.
+      restoreFrames = [];
       const created = lobby.create(session, { mode: 'solo', difficulty: snapshot.options.difficulty });
       if (!created.ok) throw new Error(created.detail || created.error);
       createdRoom=lobby.roomOf(session);
@@ -112,10 +116,13 @@ export async function createLocalServer({ emit, fetchData, data: suppliedData, n
       match.personalRestoreRequestId=requestId;
       const confirmed=captureCheckpoint(match);
       challenge = snapshot.challenge || null;
+      const frames = restoreFrames;
+      restoreFrames = null;
+      for (const frame of frames) emit(frame);
       emit({ t: 'local.restored', round: snapshot.round,requestId,snapshot:confirmed });
       saveSoon();
     } catch (error) {if(createdRoom&&lobby.roomOf(session)===createdRoom)lobby.leave(session);emit({ t: 'local.restore-error',requestId,message: error.message }); }
-    finally { restoring = null; }
+    finally { restoring = null; restoreFrames = null; }
   }
   function finishStageDeparture(result) {
     if (result?.ok && originalStage) {
@@ -181,7 +188,8 @@ export async function createLocalServer({ emit, fetchData, data: suppliedData, n
         if (activeStage) message = stageResult(message, activeStage);
         const activeChallenge=activeMatch?.personalChallenge;
         if(message.t==='m.result' && activeChallenge){message.test=true;message.personalChallenge=activeChallenge;}
-        emit(message);
+        if (restoreFrames) restoreFrames.push(message);
+        else emit(message);
         if (message.t === 'm.result' && !activeStage) { lastSaved = ''; emit({ t: 'local.clear-checkpoint',runId:activeMatch?.personalRunId,restoreRequestId:activeMatch?.personalRestoreRequestId }); }
         saveSoon();
       },
@@ -219,12 +227,13 @@ export async function createLocalServer({ emit, fetchData, data: suppliedData, n
         if (stageLoading || [...lobby.rooms.values()].some(r => r.seats.some(Boolean))) {
           emit({t:'local.stage-error',message:'请先离开当前房间',requestId:message.requestId}); return;
         }
-        if (message.id !== ORIGINAL_STAGE_ID) { emit({t:'local.stage-error',message:'未知原创关卡',requestId:message.requestId}); return; }
+        if (!ORIGINAL_STAGE_IDS.includes(message.id)) { emit({t:'local.stage-error',message:'未知原创关卡',requestId:message.requestId}); return; }
         stageLoading = true;
         stageRequest = message.requestId;
         const loading = stageAbort = new AbortController();
-        Promise.resolve().then(() => loadStage(undefined,{signal:loading.signal})).then(value => {
+        Promise.resolve().then(() => loadStage(undefined,{id:message.id,signal:loading.signal})).then(value => {
           if (stopped || stageRequest !== message.requestId) return;
+          if (value?.descriptor?.id !== message.id) throw new Error('原创关卡与选择不符');
           originalStage = value;
           emit({t:'local.stage-set',stage:value.descriptor,requestId:message.requestId});
         }).catch(error => {if(stageRequest === message.requestId) emit({t:'local.stage-error',message:error.message,requestId:message.requestId});})

@@ -114,12 +114,25 @@ try{
  await page.getByRole('tab',{name:'存档保险库',exact:true}).click();
  const rollback=page.locator('[data-rollback]'),undo=page.locator('[data-undo-rollback]');
  assert.equal(await undo.isDisabled(),true);
+ // A file imported in the retained directory must not leak into the original
+ // directory. Its restore action must be usable immediately after undo.
+ await page.locator('[data-save-file]').setInputFiles({
+   name:'checkpoint.json',mimeType:'application/json',buffer:Buffer.from(legacy.export()),
+ });
+ const importedSave=page.locator('[data-restore]');
+ await page.locator('[data-restore]:enabled').waitFor();
+ const importedId=await importedSave.getAttribute('data-restore');
+ assert.match(await page.locator('.tactics-status').innerText(),/页面会自动刷新/);
  await rollback.click();
  await page.locator('[data-rollback]:disabled').waitFor();
+ assert.equal(await importedSave.count(),0);
  await undo.click();
  await page.locator('[data-undo-rollback]:disabled').waitFor();
  assert.equal(await rollback.isEnabled(),true);
  checks.push('save vault offers only the available directory action');
+ assert.equal(await importedSave.getAttribute('data-restore'),importedId);
+ assert.equal(await importedSave.isEnabled(),true);
+ checks.push('undo restores the imported checkpoint and its ready action without a manual refresh');
  await page.getByRole('tab',{name:'战斗复盘',exact:true}).click();
  let mode='valid',delayed;await page.route('**/api/mock-coach',async route=>{const body=route.request().postDataJSON();assert.ok(!JSON.stringify(body).includes('private-run'));if(mode==='delayed'){delayed=route;return;}
   await route.fulfill({contentType:'application/json',body:JSON.stringify({model:'local mock',cards:[{observation:'Mock observed fact',hypothesis:'Mock hypothesis',action:'Mock next action',refs:[mode==='valid'?body.references[0].id:'foreign-evidence']}]})});});

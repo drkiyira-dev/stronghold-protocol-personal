@@ -1,10 +1,11 @@
 import {contentHashOf, canonicalJson} from '../upstream/shared/plugins/identity.js';
 import {fetchChecked, CONTENT_TIMEOUT_MS} from '../upstream/public/js/content.js';
-import {ORIGINAL_STAGE_ID, validateStageDescriptor} from './custom-stage.mjs';
+import {ORIGINAL_STAGE_ID, ORIGINAL_STAGE_IDS, validateStageDescriptor} from './custom-stage.mjs';
 
 // The build extracts the upstream byte-checking/retry helper unchanged. This
 // adapter only bounds the entire serial load and connects host cancellation.
-export async function loadOriginalStage(fetcher = fetch, {signal, budgetMs = 60000, timeoutMs = CONTENT_TIMEOUT_MS, retryDelays} = {}) {
+export async function loadOriginalStage(fetcher = fetch, {id = ORIGINAL_STAGE_ID, signal, budgetMs = 60000, timeoutMs = CONTENT_TIMEOUT_MS, retryDelays} = {}) {
+  if (!ORIGINAL_STAGE_IDS.includes(id)) throw new Error('Unknown bundled original stage');
   const abort = new AbortController();
   const cancel = () => abort.abort(signal.reason);
   signal?.addEventListener('abort', cancel, {once:true});
@@ -55,8 +56,8 @@ export async function loadOriginalStage(fetcher = fetch, {signal, budgetMs = 600
     catch (error) {if (abort.signal.aborted) throw abort.signal.reason;throw error;}
   };
   try {
-    const descriptor = validateStageDescriptor(await read('/personal/stages/rainfall-defense.json'));
-    if (descriptor.id !== ORIGINAL_STAGE_ID) throw new Error('Unknown bundled original stage');
+    const descriptor = validateStageDescriptor(await read(`/personal/stages/${id}.json`));
+    if (descriptor.id !== id) throw new Error('Unknown bundled original stage');
     if (!/^[a-f0-9]{64}$/.test(descriptor.cs)) throw new Error('Original-stage content identity missing');
     const prefix = `/cs/${descriptor.cs.slice(0, 16)}/`;
     const index = await read(prefix + 'index.json');

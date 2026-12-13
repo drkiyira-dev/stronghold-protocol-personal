@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 export async function startStagePreview({port=0}={}){
   const root=resolve('dist');
   const html=async()=>(await readFile(root+'/index.html','utf8')).replace('</head>',`<script>let p={};try{p=JSON.parse(localStorage.getItem('sp.pref.settings')||'{}')}catch{};localStorage.setItem('sp.pref.settings',JSON.stringify({...p,muted:true,prepDeployFold:false}));</script></head>`);
-  const mime={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.wasm':'application/wasm'};
+  const mime={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.wasm':'application/wasm'};
   const server=createServer(async(req,res)=>{
     try{
       if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return;}

@@ -123,3 +123,33 @@ test('original-stage rain shares the bounded lifecycle, configurable tint and qu
   a.destroy();assert.equal(f.listeners.size,0);
   stage.options.originalStage.environment.kind='none';assert.deepEqual(environmentTiles(stage,parseStage(stage)),[]);
 });
+
+test('original ambient motion has a real budget, an idle fast path and no effect outside its named stage',async()=>{
+  for(const [id,kind,limit] of [['frostport','snow',20],['copper-turn','ember',16],['lumen-court','firefly',18]]) {
+    const records=JSON.parse(await readFile(new URL('./stages/'+id+'/content.json',import.meta.url)));
+    const e=records.entries.find(entry=>entry.file==='stages');
+    const stage={...e.value,id:e.id}, f=fixture(), a=f.atmosphere;
+    f.tiles.stage=stage; f.tiles.grid=parseStage(stage);
+    a.step(.1);
+    assert.equal(a.stats().profile,kind);
+    assert.ok(f.live.size>8&&f.live.size<=limit);
+    const first=a.meshes.find(m=>m.point.kind===kind);
+    assert.ok(first);assert.equal(first.mesh.eventMode,'none');
+    const camera={project(x,y,z,p){p.x=x*40;p.y=y*40-z*20;return p;}};
+    a.draw(camera);
+    const positions=[...first.vertices];
+    a.step(.08);a.draw(camera);
+    assert.equal(a.meshes.find(m=>m.point.kind===kind),first);
+    assert.notDeepEqual([...first.vertices],positions);
+    assert.ok(a.meshes.every(m=>[...m.vertices].every(Number.isFinite)));
+    f.setQuality('medium');a.step(.1);assert.equal(f.live.size,8);
+    f.setQuality('low');a.step(.1);assert.equal(f.live.size,0);
+    f.setQuality('high');a.step(.1);
+    f.preference({reduced:true});assert.equal(f.live.size,0);
+    f.preference({visible:true});a.step(.1);assert.ok(f.live.size>0);
+    f.preference({visible:false});assert.equal(f.live.size,0);
+    f.preference({visible:true});a.step(.1,{ended:true});assert.equal(f.live.size,0);
+    assert.deepEqual(environmentTiles({...stage,id:'act1autochess_m01'},f.tiles.grid),[]);
+    a.destroy();assert.equal(f.listeners.size,0);
+  }
+});

@@ -10,6 +10,7 @@ import {Grid} from '../upstream/server/sim/grid.js';
 import {environmentTiles,battlefieldPolicy} from './battlefield-policy.mjs';
 import {parseStage} from '../upstream/public/js/render/tiles.js';
 import {captureCheckpoint} from './checkpoint.mjs';
+import {challengePlans} from './original-stage-fixture.mjs';
 
 const fetcher=async url=>{try{return new Response(await readFile(new URL('../dist'+url.split('?')[0],import.meta.url)));}catch{return new Response('',{status:404});}};
 const stage=await loadOriginalStage(fetcher),d=stage.descriptor;
@@ -57,9 +58,10 @@ test('rain uses the existing bounded quality policy and procedural tiles',()=>{
   assert.equal(battlefieldPolicy({motion:true,visible:true},'low').extras,0);
 });
 
-async function campaign({empty=false,reverse=false}={}){
+async function campaign({empty=false,reverse=false}={}, selected=stage){
+  const d=selected.descriptor, plan=challengePlans[d.id];
   const frames=[],receiver=new StateReceiver();let sequence=0;
-  const server=await createLocalServer({data:original,content:baseContent,loadStage:async()=>stage,emit:m=>{
+  const server=await createLocalServer({data:original,content:baseContent,loadStage:async()=>selected,emit:m=>{
     if(m.t==='m.state'){const r=receiver.receive(m);assert.equal(r.resync,false);if(r.message)frames.push(r.message);}else frames.push(m);
   }});
   const wait=async predicate=>{for(let n=0;n<2400;n++){const f=frames.findLast(predicate);if(f)return f;await new Promise(r=>setTimeout(r,10));}throw new Error('Missing frame: '+JSON.stringify(frames.slice(-3)));};
@@ -87,8 +89,8 @@ async function campaign({empty=false,reverse=false}={}){
         const slots=ps.shop.slots.map((_,i)=>i);if(reverse)slots.reverse();
         for(const slot of slots){const item=ps.shop.slots[slot];if(item?.kind==='chess'&&ps.priceOf(item)<=ps.funds)await ok('g.buy',{slot});}
         for(const piece of ps.hand.filter(p=>p?.kind==='chess')){
-          const def=stage.data.chess[piece.id];
-          const cells=def.position==='RANGED'?[[10,5],[10,6],[11,3],[9,6],[12,5],[10,8]]:[[11,4],[11,7],[10,4],[9,4],[9,7],[12,7]];
+          const def=selected.data.chess[piece.id];
+          const cells=plan ? (def.position==='RANGED'?plan.ranged:plan.melee) : def.position==='RANGED'?[[10,5],[10,6],[11,3],[9,6],[12,5],[10,8]]:[[11,4],[11,7],[10,4],[9,4],[9,7],[12,7]];
           let placed=false;
           for(const [row,col]of cells){if(ps.board.has(`${row},${col}`))continue;const r=await request('g.move',{uid:piece.uid,to:{area:'board',row,col},dir:'RIGHT'});if(r.t==='ok'){placed=true;break;}}
           assert.equal(placed,true);
@@ -97,11 +99,11 @@ async function campaign({empty=false,reverse=false}={}){
       await ok('g.ready',{ready:true});
       const start=await wait(m=>m.t==='b.start'&&m.authoritative&&m.battleId.includes('.'+round+'.'));
       assert.equal(start.spec.cs,d.cs);
-      const battle=createBattleFromSpec(start.spec,new DataSource(stage.data,null),{recordEvents:false,quiet:true});
+      const battle=createBattleFromSpec(start.spec,new DataSource(selected.data,null),{recordEvents:false,quiet:true});
       let steps=0;while(!battle.finished&&steps++<40000){battle.step();if(steps%500===0)await new Promise(r=>setTimeout(r,2));}
       assert.ok(battle.finished);
       const result=compactResult(battle.result()),progress=battleProgress(battle),personal=Object.values(result.perPlayer)[0];
-      outcomes.push({killed:result.killed,leaks:personal.leaked.length,damage:personal.damageDealt,healing:personal.healingDone,time:result.time});
+      outcomes.push({reason:result.reason,killed:result.killed,leaks:personal.leaked.length,damage:personal.damageDealt,healing:personal.healingDone,time:result.time});
       server.receive({t:'b.progress',cs:d.cs,battleId:start.battleId,gt:progress.gt,killed:Math.min(progress.killed,progress.total),total:progress.total,done:progress.done,leaks:progress.leaks});
       await ok('b.result',{cs:d.cs,battleId:start.battleId,result});
       if(outcomes.reduce((n,o)=>n+o.leaks,0)>d.maxLeaks)break;
@@ -178,4 +180,67 @@ test('abandoning with g.leave clears stage selection even when the following roo
     assert.equal(frames.findLast(m=>m.t==='room.state').content.vanilla,true);
     await ok('room.start');assert.equal(frames.findLast(m=>m.t==='m.public').modeId,'mode_single_funny');
   }finally{server.dispose();}
+});
+
+test('only the requested original stage can be installed, including after a stale descriptor response',async()=>{
+  let requested=false;
+  await assert.rejects(loadOriginalStage(()=>{requested=true;},{id:'../data/config'}), /Unknown bundled/);
+  assert.equal(requested,false);
+  await assert.rejects(loadOriginalStage(url=>fetcher(url.replace('frostport.json','lumen-court.json')),{id:'frostport'}), /Unknown bundled/);
+  const messages=[];
+  const server=await createLocalServer({data:original,emit:m=>messages.push(m),loadStage:async()=>stage});
+  try {
+    server.receive({t:'local.stage', id:'frostport', requestId:'wrong'});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.ok(messages.some(m=>m.t==='local.stage-error' && m.requestId==='wrong'));
+    assert.ok(!messages.some(m=>m.t==='local.stage-set'));
+  } finally { server.dispose(); }
+});
+
+// Validate not just connectivity but the intended tactical choices. A missed
+// checkpoint can silently turn a hairpin or island into a single straight line.
+for (const [id,counts,lengths] of [
+  ['frostport',[8,12,16],[10,10]],
+  ['copper-turn',[9,15,18],[19,11]],
+  ['lumen-court',[9,14,21],[10,12]],
+]) test(`${id} isolates its routes and results, wins without a timeout and loses undefended`,{timeout:120000},async()=>{
+  const choice=await loadOriginalStage(fetcher,{id}), desc=choice.descriptor, data=choice.data;
+  const mode=data.config.modes[desc.modeId], terrain=data.stages[desc.stageId];
+  assert.equal(desc.id,id);
+  assert.equal(desc.plugin.id,id);
+  assert.notEqual(desc.cs,d.cs);
+  assert.deepEqual(mode.stages,[desc.stageId]);
+  assert.deepEqual(Object.keys(data.stages).filter(k=>!original.stages[k]), [desc.stageId]);
+  for(const [key,value] of Object.entries(original.config.modes))assert.deepEqual(data.config.modes[key],value);
+  for(const [key,value] of Object.entries(original.stages))assert.deepEqual(data.stages[key],value);
+  assert.ok(isOriginalStageRecord({content:{plugins:[desc.plugin]}}));
+  assert.ok(isOriginalStageRecord({content:{plugins:[id+'@'+desc.release]}}));
+  assert.ok(!isOriginalStageRecord({content:{plugins:[id+'-extra@0.1.0']}}));
+  const grid=new Grid({...terrain,legend:terrain.tiles},{r0:9,r1:12,c0:2,c1:10});
+  for (const [index,total] of counts.entries()){
+    const wave=data.waves[mode.rounds[index+1].template];
+    assert.equal(wave.totalCount,total);
+    for(const spawn of wave.spawns)assert.ok(original.enemies[spawn.key] && wave.routes[spawn.routeIndex]);
+    const paths=wave.routes.map(route=>{
+      const points=[route.start,...route.checkpoints,route.end];
+      const tiles=[route.start];
+      for (let j=1;j<points.length;j++) {
+        const path=grid.findPath(...points[j-1],...points[j]);
+        assert.ok(path); tiles.push(...path.slice(1));
+      }
+      return tiles;
+    });
+    assert.deepEqual(paths.map(p=>p.length-1),lengths.slice(0,paths.length));
+    if(id==='frostport')assert.ok(paths[0].every(cell=>!paths[1].some(other=>String(cell)===String(other))));
+    if(id==='copper-turn')assert.equal(paths.length,index===0?1:2);
+    if(id==='lumen-court')assert.deepEqual(paths.map(p=>[p[0],p.at(-1)]),[[[11,10],[11,2]],[[11,10],[11,2]]]);
+  }
+  const won=await campaign({},choice);
+  assert.ok(won.victory);assert.equal(won.roundsPassed,3);
+  assert.deepEqual(won.outcomes.map(o=>o.killed+o.leaks),counts);
+  assert.ok(won.outcomes.every(o=>o.reason==='cleared'&&o.time<80&&o.damage>0));
+  const lost=await campaign({empty:true},choice);
+  assert.equal(lost.victory,false);
+  assert.equal(lost.outcomes[0].leaks,counts[0]);
+  assert.equal(lost.outcomes[0].reason,'cleared','each route reaches its exit before timeout');
 });
