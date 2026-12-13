@@ -1,0 +1,185 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "stages",
+      "id": "stage_x_lumen_court_island",
+      "value": {
+        "name": "萤潮水庭",
+        "rows": [
+          "aaaaaaaaaa#aaaaaaaaaa",
+          "#####################",
+          "#####################",
+          "#####################",
+          "#####################",
+          "#####################",
+          "XXXXXXXXXXXXXXXXXXXXX",
+          "aaaaaaaaaa###########",
+          "#####################",
+          "###hrrrrrh#hrrrrrh###",
+          "##hhrh#hrhhhrh#hrhh##",
+          "##Errh#hrrSrrh#hrrE##",
+          "###hrrrrrh#hrrrrrh###",
+          "XXXXXXXXXXXXXXXXXXXXX",
+          "#######fffffff#######",
+          "#######Sffffff#######",
+          "#######fffffff#######",
+          "#######fffffff#######",
+          "#######Sffffff#######"
+        ],
+        "tiles": {
+          "#": {"tileKey":"tile_forbidden","height":"HIGH","buildable":"NONE","passable":"FLY_ONLY","groundPassable":false,"flyPassable":true,"special":null,"bb":{}},
+          "X": {"tileKey":"tile_forbidden","height":"HIGH","buildable":"NONE","passable":"NONE","groundPassable":false,"flyPassable":false,"special":null,"bb":{}},
+          "a": {"tileKey":"tile_achand","height":"HIGH","buildable":"ALL","passable":"FLY_ONLY","groundPassable":false,"flyPassable":true,"special":null,"bb":{}},
+          "r": {"tileKey":"tile_road","height":"LOW","buildable":"ALL","passable":"ALL","groundPassable":true,"flyPassable":true,"special":null,"bb":{}},
+          "h": {"tileKey":"tile_wall","height":"HIGH","buildable":"RANGED","passable":"FLY_ONLY","groundPassable":false,"flyPassable":true,"special":null,"bb":{}},
+          "E": {"tileKey":"tile_end","height":"LOW","buildable":"NONE","passable":"ALL","groundPassable":true,"flyPassable":true,"special":null,"bb":{}},
+          "S": {"tileKey":"tile_start","height":"LOW","buildable":"NONE","passable":"ALL","groundPassable":true,"flyPassable":true,"special":null,"bb":{}},
+          "f": {"tileKey":"tile_floor","height":"LOW","buildable":"NONE","passable":"ALL","groundPassable":true,"flyPassable":true,"special":null,"bb":{}}
+        },
+        "modes": ["mode_x_lumen_court_patrol"],
+        "options": {
+          "originalStage": {
+            "format": "stronghold-original-stage",
+            "version": 1,
+            "id": "lumen-court",
+            "name": {"zh":"萤潮水庭","en":"Firefly Court"},
+            "release": "0.1.0",
+            "seed": 6203,
+            "modeId": "mode_x_lumen_court_patrol",
+            "stageId": "stage_x_lumen_court_island",
+            "compatibleVersions": ["act2autochess"],
+            "rounds": 3,
+            "maxLeaks": 3,
+            "savePolicy": "disabled",
+            "environment": {"kind":"firefly","tint":"#dcff77","maxParticles":18},
+            "description": {"zh":"水庭分流，北短南长。南路先行，北路追赶，两队会在西侧水闸前相遇。","en":"An island splits the canal. The long south lane starts early. The short north lane catches up at the west lock."},
+            "code": "LC-04"
+          }
+        }
+      }
+    },
+    {
+      "file": "waves",
+      "id": "wave_x_lumen_court_1",
+      "value": {
+        "kind": "normal",
+        "solo": true,
+        "maxPlayTime": 65,
+        "dp": {"init":10,"perSec":1,"max":99},
+        "characterLimit": 8,
+        "moveMultiplier": 0.5,
+        "bgm": "bat_kazimierz2_2",
+        "routes": [
+          {"motion":"WALK","start":[11,10],"end":[11,2],"checkpoints":[[11,8],[12,8],[12,4],[11,4]]},
+          {"motion":"WALK","start":[11,10],"end":[11,2],"checkpoints":[[11,8],[9,8],[9,4],[11,4]]}
+        ],
+        "spawns": [{"time":2,"key":"enemy_1007_slime","count":5,"interval":3,"routeIndex":1},{"time":6,"key":"enemy_1007_slime","count":4,"interval":3,"routeIndex":0}]
+      }
+    },
+    {
+      "file": "waves",
+      "id": "wave_x_lumen_court_2",
+      "value": {
+        "kind": "normal",
+        "solo": true,
+        "maxPlayTime": 65,
+        "dp": {"init":10,"perSec":1,"max":99},
+        "characterLimit": 8,
+        "moveMultiplier": 0.5,
+        "bgm": "bat_kazimierz2_2",
+        "routes": [
+          {"motion":"WALK","start":[11,10],"end":[11,2],"checkpoints":[[11,8],[12,8],[12,4],[11,4]]},
+          {"motion":"WALK","start":[11,10],"end":[11,2],"checkpoints":[[11,8],[9,8],[9,4],[11,4]]}
+        ],
+        "spawns": [
+          {"time":2,"key":"enemy_1007_slime","count":6,"interval":2.5,"routeIndex":1},
+          {"time":6,"key":"enemy_1000_gopro_2","count":3,"interval":4,"routeIndex":0},
+          {"time":14,"key":"enemy_1000_gopro_2","count":3,"interval":3.5,"routeIndex":1},
+          {"time":18,"key":"enemy_1148_dssbr","count":2,"interval":3,"routeIndex":0}
+        ]
+      }
+    },
+    {
+      "file": "waves",
+      "id": "wave_x_lumen_court_3",
+      "value": {
+        "kind": "normal",
+        "solo": true,
+        "maxPlayTime": 65,
+        "dp": {"init":10,"perSec":1,"max":99},
+        "characterLimit": 8,
+        "moveMultiplier": 0.5,
+        "bgm": "bat_kazimierz2_2",
+        "routes": [
+          {"motion":"WALK","start":[11,10],"end":[11,2],"checkpoints":[[11,8],[12,8],[12,4],[11,4]]},
+          {"motion":"WALK","start":[11,10],"end":[11,2],"checkpoints":[[11,8],[9,8],[9,4],[11,4]]}
+        ],
+        "spawns": [
+          {"time":2,"key":"enemy_1148_dssbr_2","count":2,"interval":9,"routeIndex":1},
+          {"time":4,"key":"enemy_1000_gopro_2","count":4,"interval":3.5,"routeIndex":1},
+          {"time":6,"key":"enemy_1007_slime","count":6,"interval":2.5,"routeIndex":0},
+          {"time":16,"key":"enemy_1148_dssbr","count":2,"interval":3,"routeIndex":0},
+          {"time":19,"key":"enemy_1000_gopro_2","count":3,"interval":2.5,"routeIndex":0},
+          {"time":20,"key":"enemy_1007_slime","count":4,"interval":2,"routeIndex":1}
+        ]
+      }
+    },
+    {
+      "file": "modes",
+      "id": "mode_x_lumen_court_patrol",
+      "base": "mode_single_funny",
+      "set": {
+        "name": "萤潮水庭 · 非官方原创关卡",
+        "code": "LC-04",
+        "desc": "水庭分流，北短南长。南路先行，北路追赶，两队会在西侧水闸前相遇。 合计最多漏敌 3 名。",
+        "effectDescList": ["非官方原创关卡","独立布局 / 固定种子 / 三轮进攻","本关禁用休整恢复；标准存档保留"],
+        "stages": ["stage_x_lumen_court_island"],
+        "lastRound": 3,
+        "bossRound": 4,
+        "hiddenRound": null,
+        "rounds": {
+          "1": {
+            "template": "wave_x_lumen_court_1",
+            "bossTemplates": null,
+            "combatTimeLimit": 65,
+            "levelMaxPlayTime": 65,
+            "prepTime": null,
+            "prepTimeData": 300,
+            "isSpPrepare": false,
+            "isBoss": false,
+            "isHidden": false,
+            "bossOvertimeAfter": null
+          },
+          "2": {
+            "template": "wave_x_lumen_court_2",
+            "bossTemplates": null,
+            "combatTimeLimit": 65,
+            "levelMaxPlayTime": 65,
+            "prepTime": null,
+            "prepTimeData": 300,
+            "isSpPrepare": false,
+            "isBoss": false,
+            "isHidden": false,
+            "bossOvertimeAfter": null
+          },
+          "3": {
+            "template": "wave_x_lumen_court_3",
+            "bossTemplates": null,
+            "combatTimeLimit": 65,
+            "levelMaxPlayTime": 65,
+            "prepTime": null,
+            "prepTimeData": 300,
+            "isSpPrepare": false,
+            "isBoss": false,
+            "isHidden": false,
+            "bossOvertimeAfter": null
+          }
+        },
+        "spRounds": [],
+        "bossWeights": {},
+        "hiddenBossWeights": {}
+      }
+    }
+  ]
+}

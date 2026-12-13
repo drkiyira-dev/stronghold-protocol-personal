@@ -12,10 +12,11 @@ import {adaptSceneImport,adaptSceneTiles} from './scene-imports-build.mjs';
 import {publishLicenses} from './licenses-build.mjs';
 import {vendor,VENDOR_FILES} from '../upstream/tools/vendor.mjs';
 import {writeArtifactManifest} from './artifact-integrity.mjs';
+import {LANDSCAPE_FILES} from './landscape.mjs';
 import {VISUAL_ADAPTERS,VISUAL_EN} from './visuals-build.mjs';
 import {BATTLEFIELD_ADAPTERS,BATTLEFIELD_TRANSLATIONS} from './battlefield-build.mjs';
 import {COMBAT_ADAPTERS} from './combat-feedback-build.mjs';
-import {buildCustomStage} from './custom-stage-build.mjs';
+import {buildCustomStages} from './custom-stage-build.mjs';
 import {CUSTOM_STAGE_ADAPTERS} from './custom-stage-adapters.mjs';
 const identity=await buildIdentity();
 await verifyNoUntrackedEngineFiles();
@@ -97,7 +98,7 @@ await mkdir(path.join(dist,'personal'),{recursive:true});
 const importCatalog=JSON.parse(await readFile(path.join(root,'personal/scene-import-catalog.json'),'utf8'));
 await writeFile(path.join(dist,'personal/scene-import.json'),JSON.stringify(importCatalog.manifest));
 await writeFile(path.join(dist,'personal/build-info.json'),JSON.stringify(identity));
-for (const name of ['local-client.mjs','personal.css','skeleton-codec.mjs','spine-urls.mjs','visual-policy.mjs','visual-state.mjs','visuals.mjs','battlefield-policy.mjs','battlefield-atmosphere.mjs','combat-feedback.mjs','custom-stage-ui.mjs']) await cp(path.join(root,'personal',name),path.join(dist,'personal',name));
+for (const name of ['local-client.mjs','personal.css','skeleton-codec.mjs','spine-urls.mjs','visual-policy.mjs','visual-state.mjs','visuals.mjs','battlefield-policy.mjs','battlefield-atmosphere.mjs','combat-feedback.mjs','custom-stage-ui.mjs','custom-stage.mjs','landscape.mjs']) await cp(path.join(root,'personal',name),path.join(dist,'personal',name));
 await writeFile(path.join(dist,'personal/personal.css'),await readFile(path.join(root,'personal/personal.css'),'utf8')+'\n'+await readFile(path.join(root,'personal/visuals.css'),'utf8')+'\n'+await readFile(path.join(root,'personal/combat-feedback.css'),'utf8'));
 // Upstream's local-only model validator must recognize the externally hosted assets too.
 const assetsFile=path.join(dist,'js/assets.js');
@@ -119,7 +120,11 @@ await mkdir(path.join(dist,'packs'),{recursive:true});
 execFileSync(process.execPath,[path.join(root,'upstream/tools/packs.mjs'),'index'],{cwd:path.join(root,'upstream'),stdio:'inherit'});
 await cp(path.join(root,'upstream/packs/index.json'),path.join(dist,'packs/index.json'));
 await import('./external-assets-build.mjs');
-await buildCustomStage(dist);
+const stageCatalog = await buildCustomStages(dist);
+await mkdir(path.join(dist,'personal/landscapes'),{recursive:true});
+for (const name of LANDSCAPE_FILES) {
+  await cp(path.join(root,'personal/landscapes',name),path.join(dist,'personal/landscapes',name));
+}
 await import('./build-worker.mjs');
 // Content names prevent an older open tab from reusing an outdated engine.
 for (const name of await readdir(path.join(dist,'personal'))) if (/^local-(server|client)-[a-f0-9]{12}\.(js|mjs)$/.test(name)) await rm(path.join(dist,'personal',name));
@@ -129,7 +134,7 @@ const workerName = `local-server-${hash(workerCode)}.js`;
 await writeFile(path.join(dist,'personal',workerName),workerCode);
 let clientCode = await readFile(path.join(dist,'personal/local-client.mjs'),'utf8');
 clientCode = clientCode.replace('/personal/local-server.js',`/personal/${workerName}`);
-const bundled=await build({stdin:{contents:clientCode,resolveDir:path.join(root,'personal'),sourcefile:'local-client.mjs'},bundle:true,write:false,format:'esm',target:'es2022',external:['/js/*','/sim/*','/shared/*']});
+const bundled=await build({define:{__ORIGINAL_STAGE_CATALOG__:JSON.stringify(stageCatalog)},stdin:{contents:clientCode,resolveDir:path.join(root,'personal'),sourcefile:'local-client.mjs'},bundle:true,write:false,format:'esm',target:'es2022',external:['/js/*','/sim/*','/shared/*']});
 clientCode=bundled.outputFiles[0].text;
 const clientName = `local-client-${hash(clientCode)}.mjs`;
 await writeFile(path.join(dist,'personal',clientName),clientCode);
