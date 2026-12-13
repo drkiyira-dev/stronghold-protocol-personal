@@ -34,3 +34,24 @@ test('example data-only Mod composes a real room content set with a custom opera
    const chess=await (await fetch(app.url+`/cs/${cs.slice(0,16)}/data/chess.json`)).json();assert.ok(Object.values(chess).some(x=>x.charId==='char_x_personal_lab_guard'));
  }finally{await c?.terminate();await app.close();}
 });
+
+test('hosting a LAN room also serves each bundled solo content set without registering a room plugin', {timeout:60000}, async()=>{
+  const app=await startPersonalServer({port:0,log:quiet});
+  try {
+    const {loadOriginalStage}=await import('../dist/personal/local-server.js');
+    const {ORIGINAL_STAGE_IDS}=await import('./custom-stage.mjs');
+    for(const id of ORIGINAL_STAGE_IDS) {
+      const result=await loadOriginalStage((url,init)=>fetch(app.url+url,init),{id,retryDelays:[]});
+      assert.equal(result.descriptor.id,id);
+      const base=app.url+'/cs/'+result.descriptor.cs.slice(0,16);
+      const head=await fetch(base+'/index.json',{method:'HEAD'});
+      assert.equal(head.status,200);
+      assert.match(head.headers.get('content-type'),/^application\/json/);
+      assert.equal(await head.text(),'');
+      assert.equal((await fetch(base+'/index.json',{method:'POST'})).ok,false);
+    }
+    assert.equal((await fetch(app.url+'/cs/0000000000000000/index.json')).status,404);
+    const catalog=await (await fetch(app.url+'/plugins/index.json')).json();
+    assert.equal(catalog.plugins.some(p=>ORIGINAL_STAGE_IDS.includes(p.id)),false);
+  } finally { await app.close(); }
+});
