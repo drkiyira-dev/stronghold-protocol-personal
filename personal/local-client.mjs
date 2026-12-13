@@ -98,7 +98,7 @@ function engine(){
       if(preferred)worker.postMessage({t:'local.identity',playerId:preferred.options.seats[0].playerId});
       if(challenge)worker.postMessage({t:'local.challenge',challenge});
       if(currentSocket?.readyState===0)currentSocket._open();
-      document.documentElement.dataset.personalEngine='ready';updatePersonalUI();return;
+      document.documentElement.dataset.personalEngine='ready';updatePersonalUI();toolkit?.refreshSaveActions();return;
     }
     if(data.t==='local.checkpoint'){
       if(!restoreSession.accepts(data))return;
