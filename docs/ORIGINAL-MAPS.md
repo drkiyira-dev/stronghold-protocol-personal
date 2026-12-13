@@ -20,7 +20,7 @@ Select **战术终端 → 自定义挑战** in the lobby. Each card shows the pl
 
 The three backgrounds, their card thumbnails and the two shared WebP sheets in [personal/landscapes](../personal/landscapes) were created for these unofficial maps with OpenAI image generation. This change adds no extracted commercial map, model, audio, cached scene pack, new character art or external art host. The project continues to use its existing upstream character loader. Gameplay screenshots with third-party content stay local.
 
-Preserve [sganggs/Stronghold-Protocol](https://github.com/sganggs/Stronghold-Protocol) credits, the [GPL license](../LICENSE), [NOTICE](../NOTICE.md) and [third-party rights](../THIRD-PARTY-NOTICES.md). The project license does not grant rights to third-party artwork or trademarks.
+Preserve [sganggs/Stronghold-Protocol](https://github.com/sganggs/Stronghold-Protocol) credits, the [GPL license](../LICENSE), [NOTICE](../NOTICE.md) and [third-party rights](../upstream/THIRD-PARTY-NOTICES.md). The project license does not grant rights to third-party artwork or trademarks.
 
 ## Reproducing the checks
 
