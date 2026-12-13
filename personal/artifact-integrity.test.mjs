@@ -59,9 +59,9 @@ if mutation.get('kind')=='concatenated':
   return output;
 }
 
-test('static integrity catches missing vendor, map, HTML and worker dependencies before sealing',async t=>{
+test('static integrity catches missing vendor, title, map, HTML and worker dependencies before sealing',async t=>{
   const f=await fixture(t);
-  for(const file of [...REQUIRED_FILES.filter(p=>/^(vendor|personal\/(stages|landscapes))\//.test(p)),'style.css',f.clientName,f.workerName]){
+  for(const file of [...REQUIRED_FILES.filter(p=>/^(vendor|personal\/(stages|landscapes))\//.test(p)),'personal/art/night-watch.webp','style.css',f.clientName,f.workerName]){
     const target=path.join(f.dist,file),original=await readFile(target);await rm(target);
     await assert.rejects(writeArtifactManifest(f.dist),undefined,file);
     await writeFile(target,original);
@@ -85,6 +85,9 @@ test('actual tar.gz gate accepts a complete archive and rejects incomplete or al
   for(const [kind,p,error] of [
     ...['preact.module.js','hooks.module.js','htm.module.js','pixi.min.js','pixi-spine.js','three.module.js','three.core.js','ses.umd.js','acorn.mjs']
       .map(name=>['missing','vendor/'+name,/Missing archive files/]),
+    ['missing','personal/art/night-watch.webp',/Missing archive files/],
+    ['missing','personal/stages/frostport.json',/Missing archive files/],
+    ['missing','personal/landscapes/frostport-preview.webp',/Missing archive files/],
     ['missing',f.workerName,/Missing archive files/],['missing','LICENSE',/Missing archive files/],
     ['missing',MANIFEST,/Missing archive files/],['missing','.openai/hosting.json',/Missing archive files/],
     ['corrupt','vendor/preact.module.js',/Wrong archive file hash/],['size','style.css',/Wrong archive file size/],

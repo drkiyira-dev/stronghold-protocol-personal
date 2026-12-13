@@ -21,3 +21,13 @@ export function menuPolicy({ motion = true, reduced = false, visible = true, fin
     particles: active ? { low: 0, medium: 8, high: 18 }[tier] : 0,
     parallax: active && fine && tier === 'high' };
 }
+
+export const TITLE_PLATE = '/personal/art/night-watch.webp';
+
+// Compare against the shipped URLs so a content pack can override any upstream key.
+export function titleArtwork({ backdrops, ridges, defaults, failed }) {
+  const available = backdrops.filter(Boolean);
+  const custom = available.filter(url => !defaults?.backdrops?.includes(url));
+  const backdrop = [...custom, TITLE_PLATE, ...available].find(url => !failed.includes(url)) ?? null;
+  return { backdrop, ridges: backdrop === TITLE_PLATE && ridges === defaults?.ridges ? null : ridges };
+}

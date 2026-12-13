@@ -37,6 +37,21 @@ try {
   const settle = () => page.evaluate(async () => Promise.all(document.getAnimations()
     .filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished.catch(() => {}))));
   await page.goto(app.url); await page.getByRole('button', { name: '开始', exact: true }).waitFor();
+  const platePath = '/personal/art/night-watch.webp';
+  const plate = page.locator(`.title-bg.has-art img[src="${platePath}"]`);
+  await plate.waitFor();
+  assert.ok(await plate.evaluate(img => img.complete && img.naturalWidth > 0), 'local title plate decodes');
+  // Even a corrupt HTTP 200 image and unavailable upstream mirrors must leave a usable title.
+  await page.route('**' + platePath, route => route.fulfill({ contentType: 'image/webp', body: 'broken' }));
+  await page.reload();
+  await page.locator('.title-bg__ridges').waitFor();
+  await page.waitForFunction(() => !document.querySelector('.title-bg__art'));
+  await page.getByPlaceholder(/输入你的代号/).fill('备用');
+  assert.equal(await page.getByRole('button', { name: '开始', exact: true }).isEnabled(), true);
+  await page.unroute('**' + platePath);
+  await page.reload();
+  await plate.waitFor();
+  checks.push('bundled title artwork decodes offline and a broken image returns to the procedural skyline');
   await waitParticles(18); await settle();
   const light = page.locator('.menu-light--far');
   const before = await light.evaluate(el => getComputedStyle(el).transform);

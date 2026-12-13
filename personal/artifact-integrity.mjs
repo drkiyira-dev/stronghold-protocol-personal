@@ -14,6 +14,7 @@ export const MANIFEST='artifact-manifest.json';
 export const REQUIRED_FILES=[
   ...VENDOR_FILES.map(([,name])=>'vendor/'+name),
   'index.html','sw.js','data/assets.json','data/local-assets.json',
+  'personal/art/night-watch.webp',
   'personal/build-info.json','personal/external-assets.json','personal/scene-import.json',
   'personal/content-identity.json',...ORIGINAL_STAGE_IDS.map(id=>'personal/stages/'+id+'.json'),'personal/custom-stage-ui.mjs','personal/custom-stage.mjs',
   'personal/landscape.mjs',...LANDSCAPE_FILES.map(name=>'personal/landscapes/'+name),

@@ -47,6 +47,11 @@ function rewrite(v){
   return v;
 }
 const transformed=rewrite(manifest);
+// Keep canonical title URLs alongside the unmodified UI lookup table for pack overrides.
+transformed.personalTitleDefaults = {
+  backdrops: [transformed.ui['entry/bkg_01'], transformed.ui['entry/bkg_02']],
+  ridges: transformed.ui['entry/bg_mountains_tiled'],
+};
 if(unmapped.length)throw new Error(`Unmapped assets: ${[...new Set(unmapped)].slice(0,15).join(', ')}`);
 for(const [name,pattern]of Object.entries({avatar:'/char/avatar/',skeleton:'/spine/op/',texture:'/spine/enemy/',music:'/audio/bgm/',voice:'/audio/voice/cn/'})){
   const entry=Object.entries(files).find(([p])=>p.includes(pattern)&&(name==='skeleton'?p.endsWith('.skel'):name==='texture'?p.endsWith('.png'):true));if(entry)samples[name]=entry[1];

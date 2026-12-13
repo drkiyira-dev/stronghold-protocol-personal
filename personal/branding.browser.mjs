@@ -79,6 +79,20 @@ try{
     await page.locator('[data-testid="lang-toggle"] select').selectOption('en');
     await page.waitForFunction(()=>document.title==='Stronghold Protocol: Alliance');
     await page.getByRole('heading',{name:'Stronghold Protocol: Alliance',exact:true}).waitFor();
+    const titleBounds=await page.locator('h1').boundingBox(),loginBounds=await page.locator('.title-login').boundingBox();
+    if(device==='desktop'){
+      assert.ok(Math.abs(titleBounds.x-loginBounds.x)<2 && titleBounds.x<options.viewport.width*.2,'desktop heading and login share the left margin');
+    }else{
+      assert.ok(titleBounds.x+titleBounds.width<=loginBounds.x,'landscape phone has distinct title and login columns');
+      await page.evaluate(async()=>(await import('/js/ui/settings.js')).updateSettings({textSize:'xl'}));
+      await page.setViewportSize({width:667,height:375});
+      await page.locator('.title-login input').fill('ArtQA');
+      const start=page.locator('.title-login .btn--primary');
+      await start.scrollIntoViewIfNeeded();
+      assert.ok(await start.evaluate(el=>{const b=el.getBoundingClientRect();return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));}),'large text still leaves the start control reachable');
+      await page.evaluate(async()=>(await import('/js/ui/settings.js')).updateSettings({textSize:'md'}));
+      await page.setViewportSize(options.viewport);
+    }
     await page.getByRole('button',{name:'Tactical terminal',exact:true}).click();
     await page.getByRole('button',{name:'Close tactical terminal',exact:true}).click();
     assert.equal(await page.evaluate(()=>document.activeElement?.className),'tactics-open','focus returns to docked trigger');
