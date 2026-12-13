@@ -105,12 +105,17 @@ for(const challenge of [null,CHALLENGE_PRESETS[1]]) test(`${challenge?'fixed-see
       restoredServer.receive({t:'local.identity', playerId:welcome.playerId});
       restoredServer.receive({t:'hello',name:'继续演习',version:1,delta:STATE_DELTA_VERSION,rid:1});
       const invalid=structuredClone(source);invalid.state.match.stageId='missing-stage';
+      const beforeTrial=restoredFrames.length;
       restoredServer.receive({t:'local.restore',requestId:'bad-restore',snapshot:invalid});
       assert.ok(restoredFrames.some(f=>f.t==='local.restore-error'&&f.requestId==='bad-restore'));
       assert.equal(restoredServer.lobby.rooms.size,0,'a failed trial restore leaves no orphan room');
+      assert.equal(restoredFrames.slice(beforeTrial).some(f=>f.t==='room.state'||f.t.startsWith('m.')),false,
+        'a failed trial must not put the browser in a room or match');
       restoredServer.receive({t:'local.restore',requestId:'good-restore',snapshot:source});
       await new Promise(resolve => setTimeout(resolve, 50));
       assert.ok(restoredFrames.some(f => f.t === 'local.restored'), JSON.stringify(restoredFrames.slice(-3)));
+      const roomFrame=restoredFrames.findIndex(f=>f.t==='room.state'&&f.inMatch);
+      assert.ok(roomFrame>=0 && roomFrame<restoredFrames.findIndex(f=>f.t==='local.restored'),'room precedes acknowledgment');
       const confirmed=restoredFrames.find(f=>f.t==='local.restored');
       assert.equal(confirmed.requestId,'good-restore');assert.equal(confirmed.snapshot.runId,expectedRunId);
       const auto=restoredFrames.find(f=>f.t==='local.checkpoint');

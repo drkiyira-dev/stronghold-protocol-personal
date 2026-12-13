@@ -110,8 +110,33 @@ try{
   const gameplay=s=>{const v=structuredClone(s);delete v.match.battlePrefix;return v;};
   assert.deepEqual(gameplay(twice.snapshot.state),gameplay(once.snapshot.state));
   await page.screenshot({path:output+'restored-preparation.png'});
+  // A valid import from a fresh profile must survive the identity-changing
+  // reload on the very first attempt. An invalid import alone can appear to
+  // pass if the worker rejects every restore before it has a player.
+  const imported=fixture('p_imported');
+  const candidate=vault.save(imported,{manual:true,activate:false});
+  await page.reload({waitUntil:'domcontentloaded'});await login();
+  await page.waitForFunction(()=>document.documentElement.dataset.personalEngine==='ready');
+  await page.evaluate(async()=>{window.restoreTestStore=(await import('/js/store.js')).store;});
+  await page.waitForFunction(()=>window.restoreTestStore.get().connection.status==='online'&&window.restoreTestStore.get().me.playerId==='p_b');
+  await page.locator('.tactics-open').click();
+  await page.locator('[data-tab="saves"]').click();
+  await page.locator('[data-save-file]').setInputFiles({
+    name:'other-player.json',mimeType:'application/json',buffer:Buffer.from(vault.exportOne(candidate.id)),
+  });
+  const restore=page.locator('[data-restore="'+candidate.id+'"]');
+  await restore.waitFor();
+  assert.equal((await readVault()).activeId,twice.activeId,'import must not activate a candidate');
+  assert.equal(await restore.isEnabled(),true);
+  await Promise.all([page.waitForEvent('domcontentloaded'),restore.click()]);
+  await page.waitForFunction(()=>!sessionStorage.getItem('stronghold.personal.restore'));
+  const switched=await readVault();
+  assert.equal(switched.snapshot?.runId,imported.runId,'must restore the imported run on the first click after an identity change');
+  assert.equal(switched.snapshot.options.seats[0].playerId,'p_imported');
+  assert.deepEqual(gameplay(switched.snapshot.state),gameplay(imported.state));
+  await page.locator('.shopbar').waitFor();
   assert.deepEqual(errors,[],'unexpected browser exceptions');
-  const report={checks:7,missingMetrics:'unknown',truncation:'visible',legacyQuality:'unknown',failedRestore:'old active retained',identityReload:'passed',preferenceWriteFailure:'restore committed, warning visible',repeatedRestore:'same runId and state',externalAssets:'intentionally blocked',productionModified:false};
+  const report={checks:8,validImport:'first click after identity change',missingMetrics:'unknown',truncation:'visible',legacyQuality:'unknown',failedRestore:'old active retained',identityReload:'passed',preferenceWriteFailure:'restore committed, warning visible',repeatedRestore:'same runId and state',externalAssets:'intentionally blocked',productionModified:false};
   await writeFile(output+'reliability-browser.json',JSON.stringify(report,null,2)+'\n');
   console.log(JSON.stringify(report));
 }catch(error){
